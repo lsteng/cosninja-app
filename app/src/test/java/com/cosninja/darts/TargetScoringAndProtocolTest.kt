@@ -196,6 +196,106 @@ class TargetScoringAndProtocolTest {
     }
 
     @Test
+    fun codecRoundTrip_preservesAdditiveCountdownMatchAndLegacyPayloads() {
+        val additiveMessages: List<GameMessage> = listOf(
+            GameMessage.Launched(
+                hostName = "CosNinja-TV",
+                maxPlayers = 1,
+                dartsPerPlayer = 6,
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_301,
+                startingScore = 301,
+                dartsPerRound = 3,
+                matchType = com.cosninja.darts.model.CountdownMatchType.VS_AI,
+                aiDifficulty = com.cosninja.darts.model.AiDifficulty.HARD
+            ),
+            GameMessage.Started(
+                dartsPerPlayer = 6,
+                p1Name = "P1",
+                p2Name = "AI (hard)",
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_501,
+                startingScore = 501,
+                dartsPerRound = 3,
+                matchType = com.cosninja.darts.model.CountdownMatchType.VS_AI,
+                aiDifficulty = com.cosninja.darts.model.AiDifficulty.EASY
+            ),
+            GameMessage.ScoreSync(
+                p1Score = 271,
+                p2Score = 285,
+                p1Shots = 3,
+                p2Shots = 2,
+                dartsPerPlayer = 6,
+                phase = MatchPhase.PLAYING,
+                p1Joined = true,
+                p2Joined = false,
+                p1Name = "Ninja",
+                p2Name = "",
+                lastPlayer = PlayerSlot.P2,
+                lastPoints = 8,
+                lastX = 0.60f,
+                lastY = 0.50f,
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_301,
+                startingScore = 301,
+                remainingScore = 271,
+                roundStartScore = 271,
+                roundNumber = 2,
+                dartInRound = 0,
+                dartsPerRound = 3,
+                totalDartsThrown = 3,
+                bustCount = 0,
+                lastBust = false,
+                lastCheckout = false,
+                matchType = com.cosninja.darts.model.CountdownMatchType.VS_AI,
+                aiDifficulty = com.cosninja.darts.model.AiDifficulty.HARD,
+                activeTurn = PlayerSlot.P2,
+                p2RemainingScore = 285,
+                p2RoundStartScore = 301,
+                p2RoundNumber = 1,
+                p2DartInRound = 2,
+                p2TotalDartsThrown = 2,
+                p2BustCount = 0
+            ),
+            GameMessage.GameOver(
+                winner = MatchWinner.P2,
+                p1Score = 44,
+                p2Score = 0,
+                p1Shots = 30,
+                p2Shots = 31,
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_301,
+                startingScore = 301,
+                totalRounds = 11,
+                totalDartsThrown = 31,
+                bustCount = 1,
+                matchType = com.cosninja.darts.model.CountdownMatchType.VS_AI,
+                aiDifficulty = com.cosninja.darts.model.AiDifficulty.NORMAL
+            ),
+            GameMessage.Restart(
+                requestedBy = "HOST",
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_301,
+                matchType = com.cosninja.darts.model.CountdownMatchType.VS_HUMAN,
+                aiDifficulty = com.cosninja.darts.model.AiDifficulty.HARD
+            )
+        )
+
+        additiveMessages.forEach { original ->
+            val encoded = GameMessageCodec.encode(original)
+            val decoded = GameMessageCodec.decode(encoded)
+            assertEquals("Additive round-trip mismatch: $encoded", original, decoded)
+        }
+
+        // Legacy score_sync JSON without new additive fields must decode safely with defaults
+        val legacyJson = """
+            {"type":"score_sync","p1Score":20,"p2Score":15,"p1Shots":2,"p2Shots":2,"dartsPerPlayer":6,"phase":"PLAYING","p1Joined":true,"p2Joined":true,"p1Name":"P1","p2Name":"P2"}
+        """.trimIndent()
+        val decodedLegacy = GameMessageCodec.decode(legacyJson) as GameMessage.ScoreSync
+        assertEquals(com.cosninja.darts.model.GameMode.VERSUS_2P, decodedLegacy.gameMode)
+        assertEquals(com.cosninja.darts.model.CountdownMatchType.SOLO, decodedLegacy.matchType)
+        assertEquals(com.cosninja.darts.model.AiDifficulty.NORMAL, decodedLegacy.aiDifficulty)
+        assertEquals(PlayerSlot.P1, decodedLegacy.activeTurn)
+        assertEquals(20, decodedLegacy.p1Score)
+        assertEquals(15, decodedLegacy.p2Score)
+    }
+
+    @Test
     fun hostServer_acceptsRawTcpNdjsonAndBroadcasts() {
         val server = CosNinjaHostServer()
         val port = server.start(0)

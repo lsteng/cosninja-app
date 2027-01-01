@@ -7,29 +7,89 @@
     <string name="language_zh_tw">繁體中文</string>
     <string name="language_en">English</string>
 
-    <!-- Mode Selection -->
+    <!-- Mode Selection & Device Policy -->
     <string name="mode_selector_subtitle">雙端體感忍者飛鏢對決</string>
-    <string name="mode_auto_hint_tv">已偵測為 Android TV，預設為電視主機模式</string>
-    <string name="mode_auto_hint_phone">已偵測為手持裝置，預設為手機控制器模式</string>
+    <string name="mode_auto_hint_tv">Android TV 僅支援主機模式，請用手機當控制器</string>
+    <string name="mode_auto_hint_phone">已偵測為手機裝置，預設推薦手機控制器（所有模式皆可用）</string>
+    <string name="mode_auto_hint_tablet">已偵測為平板裝置，所有模式皆可使用</string>
+    <string name="mode_auto_hint_desktop">已偵測為電腦／Chromebook，支援滑鼠與鍵盤，所有模式皆可使用</string>
     <string name="mode_tv_host_title">電視主機模式</string>
-    <string name="mode_tv_host_desc">顯示忍者靶面、NSD 廣播與伺服器，支援雙人對戰與 301/501 單人挑戰</string>
+    <string name="mode_tv_host_desc">顯示忍者靶面、NSD 廣播與伺服器，支援雙人對戰與 301/501（單人／電腦 AI／雙人）</string>
     <string name="mode_phone_controller_title">手機控制器模式</string>
     <string name="mode_phone_controller_desc">自動搜尋主機或輸入 IP，向上甩鏢結合加速度計即時射擊</string>
-    <string name="mode_solo_practice_title">單機練習（301 / 501）</string>
-    <string name="mode_solo_practice_desc">免連線直接開打！可選 301 或 501 倒數扣分、含爆鏢與歸零結算</string>
+    <string name="mode_solo_practice_title">301 / 501 本機賽場（單人／AI／雙人）</string>
+    <string name="mode_solo_practice_desc">免連線直接開打！可選單人挑戰、單人 vs 電腦 AI 或雙人本機 301/501</string>
     <string name="mode_default_badge">預設推薦</string>
+    <string name="mode_tv_only_badge">TV 主機專用</string>
+    <string name="mode_unavailable_on_tv_badge">僅限手機／平板／電腦</string>
+    <string name="mode_unavailable_on_tv_desc">Android TV 不開放此模式，請使用手機開啟 CosNinja 作為飛鏢控制器。</string>
+    <string name="tv_restricted_redirect_notice">Android TV 僅支援主機模式，已自動導回電視主機，請用手機當控制器。</string>
+    <string name="tv_lobby_solo_phone_only">單人 301/501 挑戰請連線 P1 手機控制器進行投鏢</string>
+    <string name="tv_lobby_vs_ai_phone_only">請連線 P1 手機控制器對戰電視電腦 AI（AI 由主機自動投鏢）</string>
+    <string name="tv_lobby_vs_human_phone_only">請連線 P1 與 P2 手機控制器展開 301/501 雙人對戰</string>
+    <string name="tv_action_play_local_host">本機直接開局</string>
+    <string name="solo_desktop_controls_hint">可點擊靶面、拖曳發射區，或按空白鍵／Enter 射鏢</string>
+    <string name="action_dismiss">關閉</string>
     <string name="action_switch_mode">切換模式</string>
 
     <!-- Game Mode Labels -->
     <string name="game_mode_versus_2p">雙人對戰</string>
     <string name="game_mode_solo_301">單人 301</string>
     <string name="game_mode_solo_501">單人 501</string>
+    <string name="game_mode_countdown_301">301 模式</string>
+    <string name="game_mode_countdown_501">501 模式</string>
 
     <!-- Players & Rules -->
     <string name="player_p1_label">P1 黑鏢</string>
     <string name="player_p2_label">P2 紅鏢</string>
-    <string name="rules_summary">雙人 6 鏢對戰・單人 301/501 倒數歸零（小於 0 或等於 1 爆鏢）</string>
+    <string name="player_ai_label">P2 電腦 AI</string>
+    <string name="player_ai_label_fmt">P2 電腦（%1$s）</string>
+    <string name="rules_summary">雙人 6 鏢對戰・301/501 倒數歸零（單人／對戰電腦／雙人・小於 0 或等於 1 爆鏢）</string>
     <string name="solo_rules_summary">每回合 3 鏢・依分環 10/8/5/2/1/0 扣分・恰好歸零獲勝・小於 0 或等於 1 爆鏢回復回合前分數</string>
+
+    <!-- 301/501 Setup, Modes & Computer AI -->
+    <string name="countdown_setup_title">301 / 501 賽制設定</string>
+    <string name="countdown_score_section">起始局分</string>
+    <string name="countdown_participants_section">參賽模式</string>
+    <string name="countdown_ai_difficulty_section">電腦難度</string>
+    <string name="countdown_match_solo">單人挑戰 (1P)</string>
+    <string name="countdown_match_vs_ai">單人 vs 電腦</string>
+    <string name="countdown_match_vs_human">雙人對戰</string>
+    <string name="countdown_score_301">301 分</string>
+    <string name="countdown_score_501">501 分</string>
+    <string name="ai_difficulty_easy">簡單</string>
+    <string name="ai_difficulty_normal">普通</string>
+    <string name="ai_difficulty_hard">困難</string>
+    <string name="countdown_action_start">開始遊戲</string>
+    <string name="countdown_action_setup">變更設定</string>
+    <string name="countdown_summary_solo_fmt">%1$d 分 · 單人挑戰</string>
+    <string name="countdown_summary_vs_ai_fmt">%1$d 分 · 單人 vs 電腦（%2$s）</string>
+    <string name="countdown_summary_vs_human_fmt">%1$d 分 · 雙人對戰</string>
+    <string name="turn_your_turn">輪到你投鏢</string>
+    <string name="turn_p1_turn">P1 回合</string>
+    <string name="turn_p2_turn">P2 回合</string>
+    <string name="turn_ai_turn">電腦回合</string>
+    <string name="turn_ai_throwing_hint">電腦 AI 投鏢中… 暫停真人輸入</string>
+    <string name="turn_waiting_opponent">對手回合，請稍候…</string>
+    <string name="countdown_banner_hit_fmt">%1$s 命中 -%2$d 分</string>
+    <string name="countdown_banner_miss_fmt">%1$s 脫靶 0 分</string>
+    <string name="countdown_banner_bust_fmt">%1$s 爆鏢 BUST（-%2$d）！回復 %3$d 分</string>
+    <string name="countdown_banner_round_complete_fmt">%1$s 命中 -%2$d 分・換手下一回合</string>
+    <string name="countdown_banner_checkout_fmt">%1$s 歸零獲勝！共 %2$d 鏢</string>
+    <string name="countdown_result_p1_wins">P1 黑鏢歸零獲勝！</string>
+    <string name="countdown_result_p2_wins">P2 紅鏢歸零獲勝！</string>
+    <string name="countdown_result_ai_wins">電腦 AI 歸零獲勝！</string>
+    <string name="countdown_remaining_short_fmt">殘分 %1$d</string>
+    <string name="countdown_vs_remaining_fmt">你 %1$d 分 vs 對手 %2$d 分</string>
+    <string name="countdown_vs_ai_remaining_fmt">你 %1$d 分 vs 電腦 %2$d 分</string>
+    <string name="tv_lobby_vs_ai_waiting_p1">連線 P1 手機對戰電視電腦 AI，或點「電視本機開局」直接遊玩</string>
+    <string name="tv_lobby_vs_human_waiting">連線 P1 與 P2 手機展開 301/501 對戰，或點「電視本機開局」同機輪流</string>
+    <string name="tv_action_play_local_tv">電視本機開局</string>
+    <string name="tv_player_ai_ready_fmt">電腦就緒（%1$s）</string>
+    <string name="phone_lobby_vs_ai_fmt">%1$d 分 · 單人 vs 電腦（%2$s）</string>
+    <string name="phone_lobby_vs_human_fmt">%1$d 分 · 雙人倒數對戰</string>
+    <string name="phone_result_ai_won">電腦 AI 獲勝！再接再厲</string>
+    <string name="error_ai_p2_reserved">P2 席位由電腦 AI 控制</string>
 
     <!-- Solo 301/501 -->
     <string name="solo_remaining_label">剩餘分數</string>
@@ -46,8 +106,8 @@
     <string name="solo_action_standalone_tv">電視單機開局</string>
     <string name="solo_action_throw_dart">投出飛鏢</string>
     <string name="solo_tv_aim_hint">方向鍵移動準星・確認鍵或點擊靶面射鏢</string>
-    <string name="solo_phone_practice_title">單機 301 / 501 練習</string>
-    <string name="solo_phone_waiting_p1">單人挑戰僅需 P1 加入，或點擊「電視單機開局」直接遊玩</string>
+    <string name="solo_phone_practice_title">301 / 501 本機賽場</string>
+    <string name="solo_phone_waiting_p1">單人挑戰僅需 P1 加入，或點擊「電視本機開局」直接遊玩</string>
     <string name="solo_challenge_header_fmt">單人 %1$d 挑戰</string>
     <string name="solo_challenge_full_fmt">單人 %1$d 積分挑戰</string>
     <string name="solo_remaining_header_fmt">單人 %1$d · 剩餘分數</string>
@@ -59,13 +119,13 @@
     <string name="solo_round_and_start_fmt">第 %1$d 回合 · 起分 %2$d</string>
     <string name="solo_darts_and_busts_fmt">總計 %1$d 鏢 · 爆鏢 %2$d</string>
     <string name="solo_mode_finished_fmt">%1$d 分模式完賽</string>
-    <string name="solo_practice_initial_hint">選擇 301 或 501，向上滑動或點擊靶面射鏢</string>
+    <string name="solo_practice_initial_hint">選擇模式與分數後，向上滑動或點擊靶面射鏢</string>
     <string name="solo_practice_started_fmt">起始 %1$d 分！每回合 3 鏢</string>
     <string name="solo_tap_or_fling_hint_fmt">Y=%1$s · 亦可直接點擊上方靶面射鏢</string>
     <string name="solo_deduct_points_fmt">-%1$d 分</string>
     <string name="solo_miss_zero">脫靶 0 分</string>
     <string name="solo_banner_started_fmt">單人 %1$d 挑戰開始！恰好歸零獲勝</string>
-    <string name="solo_banner_tv_standalone_fmt">電視單機 %1$d 分挑戰開始！</string>
+    <string name="solo_banner_tv_standalone_fmt">電視本機 %1$d 分賽局開始！</string>
     <string name="solo_banner_checkout_fmt">歸零獲勝！共 %1$d 鏢完成</string>
     <string name="solo_banner_bust_fmt">爆鏢 BUST（-%1$d）！回復 %2$d 分</string>
     <string name="solo_banner_bust_simple_fmt">爆鏢 BUST！回復 %1$d 分</string>

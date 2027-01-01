@@ -8,9 +8,15 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
-    <!-- Dual-mode TV + Phone hardware declarations -->
+    <!-- Firebase Analytics Advertising ID permission (disclosed in Privacy Policy & Play Data Safety) -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
+    <!-- Multi-form-factor hardware declarations (Phone / Tablet / Android TV / Chromebook / Desktop / Play Games on PC) -->
     <uses-feature
         android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.faketouch"
         android:required="false" />
     <uses-feature
         android:name="android.software.leanback"
@@ -18,8 +24,12 @@
     <uses-feature
         android:name="android.hardware.sensor.accelerometer"
         android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
 
     <application
+        android:name=".CosNinjaApplication"
         android:allowBackup="true"
         android:banner="@drawable/tv_banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -38,6 +48,7 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
             android:label="@string/app_name"
+            android:resizeableActivity="true"
             android:theme="@style/Theme.CosNinjaDarts">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

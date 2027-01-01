@@ -21,9 +21,41 @@ enum class GameMode(val code: String, val startingScore: Int) {
     }
 }
 
+enum class CountdownMatchType(val code: String) {
+    SOLO("solo"),
+    VS_AI("vs_ai"),
+    VS_HUMAN("vs_human");
+
+    val hasSecondPlayer: Boolean
+        get() = this == VS_AI || this == VS_HUMAN
+
+    val isVsAi: Boolean
+        get() = this == VS_AI
+
+    companion object {
+        fun fromCode(code: String?): CountdownMatchType = entries.firstOrNull {
+            it.code.equals(code, ignoreCase = true)
+        } ?: SOLO
+    }
+}
+
+enum class AiDifficulty(val code: String) {
+    EASY("easy"),
+    NORMAL("normal"),
+    HARD("hard");
+
+    companion object {
+        fun fromCode(code: String?): AiDifficulty = entries.firstOrNull {
+            it.code.equals(code, ignoreCase = true)
+        } ?: NORMAL
+    }
+}
+
 enum class PlayerSlot(val code: String) {
     P1("P1"),
     P2("P2");
+
+    fun opposite(): PlayerSlot = if (this == P1) P2 else P1
 
     companion object {
         fun fromCode(code: String?): PlayerSlot? = entries.firstOrNull {

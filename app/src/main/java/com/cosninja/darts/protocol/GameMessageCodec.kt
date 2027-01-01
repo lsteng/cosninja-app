@@ -1,5 +1,7 @@
 package com.cosninja.darts.protocol
 
+import com.cosninja.darts.model.AiDifficulty
+import com.cosninja.darts.model.CountdownMatchType
 import com.cosninja.darts.model.GameMode
 import com.cosninja.darts.model.GameRules
 import com.cosninja.darts.model.MatchPhase
@@ -28,6 +30,8 @@ object GameMessageCodec {
                     w.name("gameMode").value(message.gameMode.code)
                     w.name("startingScore").value(message.startingScore)
                     w.name("dartsPerRound").value(message.dartsPerRound)
+                    w.name("matchType").value(message.matchType.code)
+                    w.name("aiDifficulty").value(message.aiDifficulty.code)
                 }
 
                 is GameMessage.Started -> {
@@ -37,6 +41,8 @@ object GameMessageCodec {
                     w.name("gameMode").value(message.gameMode.code)
                     w.name("startingScore").value(message.startingScore)
                     w.name("dartsPerRound").value(message.dartsPerRound)
+                    w.name("matchType").value(message.matchType.code)
+                    w.name("aiDifficulty").value(message.aiDifficulty.code)
                 }
 
                 is GameMessage.PlayerJoined -> {
@@ -93,6 +99,15 @@ object GameMessageCodec {
                     w.name("bustCount").value(message.bustCount)
                     w.name("lastBust").value(message.lastBust)
                     w.name("lastCheckout").value(message.lastCheckout)
+                    w.name("matchType").value(message.matchType.code)
+                    w.name("aiDifficulty").value(message.aiDifficulty.code)
+                    w.name("activeTurn").value(message.activeTurn.code)
+                    w.name("p2RemainingScore").value(message.p2RemainingScore)
+                    w.name("p2RoundStartScore").value(message.p2RoundStartScore)
+                    w.name("p2RoundNumber").value(message.p2RoundNumber)
+                    w.name("p2DartInRound").value(message.p2DartInRound)
+                    w.name("p2TotalDartsThrown").value(message.p2TotalDartsThrown)
+                    w.name("p2BustCount").value(message.p2BustCount)
                 }
 
                 is GameMessage.GameOver -> {
@@ -106,12 +121,20 @@ object GameMessageCodec {
                     w.name("totalRounds").value(message.totalRounds)
                     w.name("totalDartsThrown").value(message.totalDartsThrown)
                     w.name("bustCount").value(message.bustCount)
+                    w.name("matchType").value(message.matchType.code)
+                    w.name("aiDifficulty").value(message.aiDifficulty.code)
                 }
 
                 is GameMessage.Restart -> {
                     w.name("requestedBy").value(message.requestedBy)
                     if (message.gameMode != null) {
                         w.name("gameMode").value(message.gameMode.code)
+                    }
+                    if (message.matchType != null) {
+                        w.name("matchType").value(message.matchType.code)
+                    }
+                    if (message.aiDifficulty != null) {
+                        w.name("aiDifficulty").value(message.aiDifficulty.code)
                     }
                 }
 
@@ -179,7 +202,9 @@ object GameMessageCodec {
                         dartsPerPlayer = intVal("dartsPerPlayer", GameRules.DARTS_PER_PLAYER),
                         gameMode = mode,
                         startingScore = intVal("startingScore", mode.startingScore),
-                        dartsPerRound = intVal("dartsPerRound", GameRules.SOLO_DARTS_PER_ROUND)
+                        dartsPerRound = intVal("dartsPerRound", GameRules.SOLO_DARTS_PER_ROUND),
+                        matchType = CountdownMatchType.fromCode(strOrNull("matchType")),
+                        aiDifficulty = AiDifficulty.fromCode(strOrNull("aiDifficulty"))
                     )
                 }
 
@@ -191,7 +216,9 @@ object GameMessageCodec {
                         p2Name = str("p2Name"),
                         gameMode = mode,
                         startingScore = intVal("startingScore", mode.startingScore),
-                        dartsPerRound = intVal("dartsPerRound", GameRules.SOLO_DARTS_PER_ROUND)
+                        dartsPerRound = intVal("dartsPerRound", GameRules.SOLO_DARTS_PER_ROUND),
+                        matchType = CountdownMatchType.fromCode(strOrNull("matchType")),
+                        aiDifficulty = AiDifficulty.fromCode(strOrNull("aiDifficulty"))
                     )
                 }
 
@@ -246,7 +273,16 @@ object GameMessageCodec {
                         totalDartsThrown = intVal("totalDartsThrown"),
                         bustCount = intVal("bustCount"),
                         lastBust = boolVal("lastBust"),
-                        lastCheckout = boolVal("lastCheckout")
+                        lastCheckout = boolVal("lastCheckout"),
+                        matchType = CountdownMatchType.fromCode(strOrNull("matchType")),
+                        aiDifficulty = AiDifficulty.fromCode(strOrNull("aiDifficulty")),
+                        activeTurn = PlayerSlot.fromCode(strOrNull("activeTurn")) ?: PlayerSlot.P1,
+                        p2RemainingScore = intVal("p2RemainingScore"),
+                        p2RoundStartScore = intVal("p2RoundStartScore"),
+                        p2RoundNumber = intVal("p2RoundNumber", 1),
+                        p2DartInRound = intVal("p2DartInRound"),
+                        p2TotalDartsThrown = intVal("p2TotalDartsThrown"),
+                        p2BustCount = intVal("p2BustCount")
                     )
                 }
 
@@ -263,15 +299,21 @@ object GameMessageCodec {
                         startingScore = intVal("startingScore", mode.startingScore),
                         totalRounds = intVal("totalRounds"),
                         totalDartsThrown = intVal("totalDartsThrown"),
-                        bustCount = intVal("bustCount")
+                        bustCount = intVal("bustCount"),
+                        matchType = CountdownMatchType.fromCode(strOrNull("matchType")),
+                        aiDifficulty = AiDifficulty.fromCode(strOrNull("aiDifficulty"))
                     )
                 }
 
                 GameMessage.TYPE_RESTART -> {
                     val modeStr = strOrNull("gameMode")
+                    val matchTypeStr = strOrNull("matchType")
+                    val aiDiffStr = strOrNull("aiDifficulty")
                     GameMessage.Restart(
                         requestedBy = str("requestedBy", "HOST"),
-                        gameMode = if (modeStr != null) GameMode.fromCode(modeStr) else null
+                        gameMode = if (modeStr != null) GameMode.fromCode(modeStr) else null,
+                        matchType = if (matchTypeStr != null) CountdownMatchType.fromCode(matchTypeStr) else null,
+                        aiDifficulty = if (aiDiffStr != null) AiDifficulty.fromCode(aiDiffStr) else null
                     )
                 }
 

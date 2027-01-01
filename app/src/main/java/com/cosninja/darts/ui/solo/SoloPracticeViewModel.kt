@@ -5,24 +5,39 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cosninja.darts.R
 import com.cosninja.darts.audio.DartSoundEngine
-import com.cosninja.darts.game.SoloCountdownEngine
-import com.cosninja.darts.game.SoloCountdownState
+import com.cosninja.darts.game.CountdownMatchEngine
+import com.cosninja.darts.game.CountdownMatchState
+import com.cosninja.darts.game.DartAiOpponent
 import com.cosninja.darts.game.SoloShotOutcome
 import com.cosninja.darts.i18n.UiText
+import com.cosninja.darts.model.AiDifficulty
+import com.cosninja.darts.model.CountdownMatchType
 import com.cosninja.darts.model.DartHit
 import com.cosninja.darts.model.GameMode
+import com.cosninja.darts.model.MatchWinner
 import com.cosninja.darts.model.PlayerSlot
 import com.cosninja.darts.sensor.AimSensorTracker
 import com.cosninja.darts.ui.phone.PhoneControllerViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
 
 data class SoloPracticeUiState(
-    val countdown: SoloCountdownState = SoloCountdownEngine.createInitial(GameMode.SOLO_301),
+    val match: CountdownMatchState = CountdownMatchEngine.createInitial(
+        gameMode = GameMode.SOLO_301,
+        matchType = CountdownMatchType.SOLO,
+        aiDifficulty = AiDifficulty.NORMAL
+    ),
+    val draftGameMode: GameMode = GameMode.SOLO_301,
+    val draftMatchType: CountdownMatchType = CountdownMatchType.SOLO,
+    val draftAiDifficulty: AiDifficulty = AiDifficulty.NORMAL,
+    val isSetupVisible: Boolean = true,
     val roundHits: List<DartHit> = emptyList(),
     val activeFlight: DartHit? = null,
     val feedbackText: UiText? = UiText.Resource(R.string.solo_practice_initial_hint),
@@ -31,17 +46,25 @@ data class SoloPracticeUiState(
     val sensorAvailable: Boolean = true,
     val normalizedAimY: Float = 0.5f,
     val lastShotTriggerId: Long = 0L
-)
+) {
+    val canHumanThrow: Boolean
+        get() = !isSetupVisible && !match.isFinished && !match.isAiTurn
+}
 
 /**
- * Standalone single-device 301/501 solo practice controller & local scoring loop.
+ * Standalone single-device 301/501 arena supporting:
+ * - Solo Challenge (1P)
+ * - 1P vs Computer AI (Easy / Normal / Hard with geometric Gaussian spread)
+ * - 2P Local Versus (P1 / P2 pass-and-play)
  */
 class SoloPracticeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val aimSensor = AimSensorTracker(application)
     private val soundEngine = DartSoundEngine()
     private val hitIdGen = AtomicLong(1L)
-    private var lastThrowTimestampMs = 0L
+    private val matchGeneration = AtomicLong(1L)
+    private var aiTurnJob: Job? = null
+    private var lastHumanThrowTimestampMs = 0L
 
     private val _uiState = MutableStateFlow(
         SoloPracticeUiState(sensorAvailable = aimSensor.isAvailable)
@@ -64,22 +87,85 @@ class SoloPracticeViewModel(application: Application) : AndroidViewModel(applica
         aimSensor.stop()
     }
 
-    fun selectGameMode(mode: GameMode) {
+    fun selectDraftGameMode(mode: GameMode) {
         val resolved = if (mode.isSoloCountdown) mode else GameMode.SOLO_301
-        lastThrowTimestampMs = 0L
+        _uiState.update { it.copy(draftGameMode = resolved) }
+    }
+
+    fun selectDraftMatchType(matchType: CountdownMatchType) {
+        _uiState.update { it.copy(draftMatchType = matchType) }
+    }
+
+    fun selectDraftAiDifficulty(difficulty: AiDifficulty) {
+        _uiState.update { it.copy(draftAiDifficulty = difficulty) }
+    }
+
+    fun openSetup() {
+        cancelAiTurn()
+        val current = _uiState.value.match
         _uiState.update {
             it.copy(
-                countdown = SoloCountdownEngine.createInitial(resolved),
+                draftGameMode = current.gameMode,
+                draftMatchType = current.matchType,
+                draftAiDifficulty = current.aiDifficulty,
+                isSetupVisible = true,
+                activeFlight = null
+            )
+        }
+    }
+
+    fun startConfiguredMatch() {
+        val state = _uiState.value
+        startNewMatch(
+            gameMode = state.draftGameMode,
+            matchType = state.draftMatchType,
+            aiDifficulty = state.draftAiDifficulty
+        )
+    }
+
+    fun restart() {
+        val current = _uiState.value.match
+        startNewMatch(
+            gameMode = current.gameMode,
+            matchType = current.matchType,
+            aiDifficulty = current.aiDifficulty
+        )
+    }
+
+    fun cancelAiTurn() {
+        matchGeneration.incrementAndGet()
+        aiTurnJob?.cancel()
+        aiTurnJob = null
+    }
+
+    private fun startNewMatch(
+        gameMode: GameMode,
+        matchType: CountdownMatchType,
+        aiDifficulty: AiDifficulty
+    ) {
+        cancelAiTurn()
+        val resolved = if (gameMode.isSoloCountdown) gameMode else GameMode.SOLO_301
+        lastHumanThrowTimestampMs = 0L
+
+        val initialMatch = CountdownMatchEngine.createInitial(
+            gameMode = resolved,
+            matchType = matchType,
+            aiDifficulty = aiDifficulty
+        )
+
+        _uiState.update {
+            it.copy(
+                match = initialMatch,
+                draftGameMode = resolved,
+                draftMatchType = matchType,
+                draftAiDifficulty = aiDifficulty,
+                isSetupVisible = false,
                 roundHits = emptyList(),
                 activeFlight = null,
                 feedbackText = UiText.Resource(R.string.solo_practice_started_fmt, resolved.startingScore),
                 isBustBanner = false
             )
         }
-    }
-
-    fun restart() {
-        selectGameMode(_uiState.value.countdown.gameMode)
     }
 
     fun toggleMute() {
@@ -96,7 +182,7 @@ class SoloPracticeViewModel(application: Application) : AndroidViewModel(applica
         padHeightPx: Float
     ): Boolean {
         val state = _uiState.value
-        if (state.countdown.isFinished) return false
+        if (!state.canHumanThrow) return false
 
         val normalized = PhoneControllerViewModel.computeNormalizedShot(
             deltaX = deltaX,
@@ -108,47 +194,95 @@ class SoloPracticeViewModel(application: Application) : AndroidViewModel(applica
             accelerometerAimY = state.normalizedAimY
         ) ?: return false
 
-        return fireShot(normalized.x, normalized.y, normalized.speed)
+        return fireHumanShot(normalized.x, normalized.y, normalized.speed)
     }
 
     fun submitDirectTargetTap(normX: Float, normY: Float): Boolean {
-        return fireShot(normX.coerceIn(0f, 1f), normY.coerceIn(0f, 1f), 0.72f)
+        return fireHumanShot(normX.coerceIn(0f, 1f), normY.coerceIn(0f, 1f), 0.72f)
     }
 
-    private fun fireShot(x: Float, y: Float, speed: Float): Boolean {
+    private fun fireHumanShot(x: Float, y: Float, speed: Float): Boolean {
         val state = _uiState.value
-        if (state.countdown.isFinished) return false
+        if (!state.canHumanThrow) return false
 
         val now = System.currentTimeMillis()
-        if (now - lastThrowTimestampMs < 240L) return false
-        lastThrowTimestampMs = now
+        if (now - lastHumanThrowTimestampMs < 240L) return false
+        lastHumanThrowTimestampMs = now
 
-        val result = SoloCountdownEngine.applyShot(state.countdown, x, y)
+        return applyDartShot(
+            player = state.match.activeTurn,
+            x = x,
+            y = y,
+            speed = speed,
+            fromAi = false
+        )
+    }
+
+    private fun applyDartShot(
+        player: PlayerSlot,
+        x: Float,
+        y: Float,
+        speed: Float,
+        fromAi: Boolean
+    ): Boolean {
+        val state = _uiState.value
+        if (state.isSetupVisible || state.match.isFinished) return false
+        if (player != state.match.activeTurn) return false
+        if (fromAi && !state.match.isAiTurn) return false
+        if (!fromAi && state.match.isAiTurn) return false
+
+        val now = System.currentTimeMillis()
+        val beforePlayerState = state.match.stateFor(player)
+        val result = CountdownMatchEngine.applyShot(state.match, player, x, y)
+        if (!result.accepted) return false
+
+        val afterPlayerState = result.state.stateFor(player)
         val hit = DartHit(
             id = hitIdGen.getAndIncrement(),
-            player = PlayerSlot.P1,
+            player = player,
             x = x,
             y = y,
             speed = speed,
             points = result.points,
-            shotIndex = result.state.totalDartsThrown,
+            shotIndex = afterPlayerState.totalDartsThrown,
             timestampMs = now
         )
 
-        // Keep only darts from the current round; clear board when starting a fresh round
-        val keepHits = if (state.countdown.dartInRound == 0) listOf(hit) else state.roundHits + hit
+        // Clear landed board markers at the start of each player's fresh 3-dart turn
+        val keepHits = if (beforePlayerState.dartInRound == 0) listOf(hit) else state.roundHits + hit
 
+        val actorLabel = actorLabelFor(player, state.match.matchType)
         val feedback: UiText = when (result.outcome) {
-            SoloShotOutcome.CHECKOUT ->
-                UiText.Resource(R.string.solo_banner_checkout_fmt, result.state.totalDartsThrown)
-            SoloShotOutcome.BUST ->
-                UiText.Resource(R.string.solo_banner_bust_fmt, result.points, result.state.remainingScore)
-            SoloShotOutcome.ROUND_COMPLETE ->
-                UiText.Resource(R.string.solo_banner_round_complete_fmt, result.points, result.state.roundNumber)
-            SoloShotOutcome.SCORED -> if (result.points > 0) {
-                UiText.Resource(R.string.solo_banner_hit_fmt, result.points)
+            SoloShotOutcome.CHECKOUT -> if (state.match.hasSecondPlayer) {
+                UiText.Resource(R.string.countdown_banner_checkout_fmt, actorLabel, afterPlayerState.totalDartsThrown)
             } else {
-                UiText.Resource(R.string.solo_miss_zero)
+                UiText.Resource(R.string.solo_banner_checkout_fmt, afterPlayerState.totalDartsThrown)
+            }
+
+            SoloShotOutcome.BUST -> if (state.match.hasSecondPlayer) {
+                UiText.Resource(R.string.countdown_banner_bust_fmt, actorLabel, result.points, afterPlayerState.remainingScore)
+            } else {
+                UiText.Resource(R.string.solo_banner_bust_fmt, result.points, afterPlayerState.remainingScore)
+            }
+
+            SoloShotOutcome.ROUND_COMPLETE -> if (state.match.hasSecondPlayer) {
+                UiText.Resource(R.string.countdown_banner_round_complete_fmt, actorLabel, result.points)
+            } else {
+                UiText.Resource(R.string.solo_banner_round_complete_fmt, result.points, afterPlayerState.roundNumber)
+            }
+
+            SoloShotOutcome.SCORED, null -> if (state.match.hasSecondPlayer) {
+                if (result.points > 0) {
+                    UiText.Resource(R.string.countdown_banner_hit_fmt, actorLabel, result.points)
+                } else {
+                    UiText.Resource(R.string.countdown_banner_miss_fmt, actorLabel)
+                }
+            } else {
+                if (result.points > 0) {
+                    UiText.Resource(R.string.solo_banner_hit_fmt, result.points)
+                } else {
+                    UiText.Resource(R.string.solo_miss_zero)
+                }
             }
         }
 
@@ -156,7 +290,7 @@ class SoloPracticeViewModel(application: Application) : AndroidViewModel(applica
 
         _uiState.update {
             it.copy(
-                countdown = result.state,
+                match = result.state,
                 roundHits = keepHits,
                 activeFlight = hit,
                 feedbackText = feedback,
@@ -165,10 +299,48 @@ class SoloPracticeViewModel(application: Application) : AndroidViewModel(applica
             )
         }
 
-        if (result.outcome == SoloShotOutcome.CHECKOUT) {
-            soundEngine.playGameOver(isDraw = false)
+        if (result.state.isFinished) {
+            cancelAiTurn()
+            soundEngine.playGameOver(isDraw = result.state.winner == MatchWinner.DRAW)
+        } else if (result.state.isAiTurn && !fromAi) {
+            scheduleAiTurn(matchGeneration.get())
         }
         return true
+    }
+
+    private fun scheduleAiTurn(generation: Long) {
+        aiTurnJob?.cancel()
+        aiTurnJob = viewModelScope.launch {
+            delay(AI_TURN_START_DELAY_MS)
+            while (isActive && matchGeneration.get() == generation) {
+                val current = _uiState.value
+                if (current.isSetupVisible || !current.match.isAiTurn) break
+
+                val aiRemaining = current.match.p2State.remainingScore
+                val generated = DartAiOpponent.generateShot(
+                    remainingScore = aiRemaining,
+                    difficulty = current.match.aiDifficulty
+                )
+                val applied = applyDartShot(
+                    player = PlayerSlot.P2,
+                    x = generated.x,
+                    y = generated.y,
+                    speed = generated.speed,
+                    fromAi = true
+                )
+                if (!applied) break
+
+                val after = _uiState.value
+                if (after.isSetupVisible || !after.match.isAiTurn || after.match.isFinished) break
+                delay(AI_INTER_DART_DELAY_MS)
+            }
+        }
+    }
+
+    private fun actorLabelFor(slot: PlayerSlot, matchType: CountdownMatchType): UiText = when {
+        slot == PlayerSlot.P1 -> UiText.Resource(R.string.player_p1_label)
+        matchType == CountdownMatchType.VS_AI -> UiText.Resource(R.string.player_ai_label)
+        else -> UiText.Resource(R.string.player_p2_label)
     }
 
     fun onFlightImpact(hit: DartHit) {
@@ -176,8 +348,14 @@ class SoloPracticeViewModel(application: Application) : AndroidViewModel(applica
     }
 
     override fun onCleared() {
+        cancelAiTurn()
         stopSensors()
         soundEngine.release()
         super.onCleared()
+    }
+
+    companion object {
+        private const val AI_TURN_START_DELAY_MS = 650L
+        private const val AI_INTER_DART_DELAY_MS = 850L
     }
 }

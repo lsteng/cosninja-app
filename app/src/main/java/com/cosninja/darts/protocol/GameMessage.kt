@@ -1,5 +1,7 @@
 package com.cosninja.darts.protocol
 
+import com.cosninja.darts.model.AiDifficulty
+import com.cosninja.darts.model.CountdownMatchType
 import com.cosninja.darts.model.GameMode
 import com.cosninja.darts.model.GameRules
 import com.cosninja.darts.model.MatchPhase
@@ -10,7 +12,8 @@ import com.cosninja.darts.model.PlayerSlot
  * JSON protocol message types exchanged between TV Host and Phone Controllers:
  * launched / started / player_joined / shot{x,y,speed} / score_sync / game_over{winner} / restart / exit
  *
- * Supports both 2-player Versus (6 darts each) and Solo 301/501 Countdown Challenge modes.
+ * Additive fields extend 301/501 Countdown with Solo / 1P vs AI / 2P Versus match types and AI difficulty
+ * while preserving full backward compatibility with classic 2-player 6-dart matches.
  */
 sealed interface GameMessage {
     val type: String
@@ -21,7 +24,9 @@ sealed interface GameMessage {
         val dartsPerPlayer: Int = GameRules.DARTS_PER_PLAYER,
         val gameMode: GameMode = GameMode.VERSUS_2P,
         val startingScore: Int = gameMode.startingScore,
-        val dartsPerRound: Int = GameRules.SOLO_DARTS_PER_ROUND
+        val dartsPerRound: Int = GameRules.SOLO_DARTS_PER_ROUND,
+        val matchType: CountdownMatchType = CountdownMatchType.SOLO,
+        val aiDifficulty: AiDifficulty = AiDifficulty.NORMAL
     ) : GameMessage {
         override val type: String = TYPE_LAUNCHED
     }
@@ -32,7 +37,9 @@ sealed interface GameMessage {
         val p2Name: String = "",
         val gameMode: GameMode = GameMode.VERSUS_2P,
         val startingScore: Int = gameMode.startingScore,
-        val dartsPerRound: Int = GameRules.SOLO_DARTS_PER_ROUND
+        val dartsPerRound: Int = GameRules.SOLO_DARTS_PER_ROUND,
+        val matchType: CountdownMatchType = CountdownMatchType.SOLO,
+        val aiDifficulty: AiDifficulty = AiDifficulty.NORMAL
     ) : GameMessage {
         override val type: String = TYPE_STARTED
     }
@@ -84,7 +91,16 @@ sealed interface GameMessage {
         val totalDartsThrown: Int = 0,
         val bustCount: Int = 0,
         val lastBust: Boolean = false,
-        val lastCheckout: Boolean = false
+        val lastCheckout: Boolean = false,
+        val matchType: CountdownMatchType = CountdownMatchType.SOLO,
+        val aiDifficulty: AiDifficulty = AiDifficulty.NORMAL,
+        val activeTurn: PlayerSlot = PlayerSlot.P1,
+        val p2RemainingScore: Int = 0,
+        val p2RoundStartScore: Int = 0,
+        val p2RoundNumber: Int = 1,
+        val p2DartInRound: Int = 0,
+        val p2TotalDartsThrown: Int = 0,
+        val p2BustCount: Int = 0
     ) : GameMessage {
         override val type: String = TYPE_SCORE_SYNC
     }
@@ -99,14 +115,18 @@ sealed interface GameMessage {
         val startingScore: Int = gameMode.startingScore,
         val totalRounds: Int = 0,
         val totalDartsThrown: Int = 0,
-        val bustCount: Int = 0
+        val bustCount: Int = 0,
+        val matchType: CountdownMatchType = CountdownMatchType.SOLO,
+        val aiDifficulty: AiDifficulty = AiDifficulty.NORMAL
     ) : GameMessage {
         override val type: String = TYPE_GAME_OVER
     }
 
     data class Restart(
         val requestedBy: String = "HOST",
-        val gameMode: GameMode? = null
+        val gameMode: GameMode? = null,
+        val matchType: CountdownMatchType? = null,
+        val aiDifficulty: AiDifficulty? = null
     ) : GameMessage {
         override val type: String = TYPE_RESTART
     }

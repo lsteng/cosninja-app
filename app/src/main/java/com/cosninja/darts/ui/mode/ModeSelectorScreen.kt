@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tv
@@ -40,8 +41,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -49,11 +52,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cosninja.darts.R
+import com.cosninja.darts.device.DeviceCategory
+import com.cosninja.darts.device.DeviceTypeClassifier
 import com.cosninja.darts.i18n.AppLanguage
 import com.cosninja.darts.model.AppMode
 import com.cosninja.darts.model.PlayerSlot
@@ -75,21 +82,27 @@ import com.cosninja.darts.ui.theme.TextSecondary
 
 @Composable
 fun ModeSelectorScreen(
-    detectedDefaultMode: AppMode,
+    deviceCategory: DeviceCategory = DeviceCategory.PHONE,
+    detectedDefaultMode: AppMode = DeviceTypeClassifier.defaultRecommendedMode(deviceCategory),
     selectedLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectMode: (AppMode) -> Unit
 ) {
+    val isAndroidTv = deviceCategory == DeviceCategory.ANDROID_TV
+    val phoneAllowed = DeviceTypeClassifier.isModeAllowed(deviceCategory, AppMode.PHONE_CONTROLLER)
+    val soloAllowed = DeviceTypeClassifier.isModeAllowed(deviceCategory, AppMode.SOLO_PRACTICE)
+
     val tvFocusRequester = remember { FocusRequester() }
     val phoneFocusRequester = remember { FocusRequester() }
     val soloFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(detectedDefaultMode) {
+    LaunchedEffect(deviceCategory, detectedDefaultMode) {
         runCatching {
-            if (detectedDefaultMode == AppMode.TV_HOST) {
-                tvFocusRequester.requestFocus()
-            } else {
-                phoneFocusRequester.requestFocus()
+            when {
+                isAndroidTv || detectedDefaultMode == AppMode.TV_HOST -> tvFocusRequester.requestFocus()
+                detectedDefaultMode == AppMode.SOLO_PRACTICE && soloAllowed -> soloFocusRequester.requestFocus()
+                phoneAllowed -> phoneFocusRequester.requestFocus()
+                else -> tvFocusRequester.requestFocus()
             }
         }
     }
@@ -114,7 +127,7 @@ fun ModeSelectorScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Language Switcher Bar (System / 繁體中文 / English)
+            // Language Switcher Bar (System / Traditional Chinese / English)
             LanguageSelectorBar(
                 selectedLanguage = selectedLanguage,
                 onSelectLanguage = onSelectLanguage
@@ -148,26 +161,33 @@ fun ModeSelectorScreen(
                 ShurikenIcon(player = PlayerSlot.P2, size = 32.dp, rotationDegrees = 12f)
             }
 
+            val hintText = when (deviceCategory) {
+                DeviceCategory.ANDROID_TV -> stringResource(R.string.mode_auto_hint_tv)
+                DeviceCategory.PHONE -> stringResource(R.string.mode_auto_hint_phone)
+                DeviceCategory.TABLET -> stringResource(R.string.mode_auto_hint_tablet)
+                DeviceCategory.DESKTOP_OR_OTHER -> stringResource(R.string.mode_auto_hint_desktop)
+            }
+            val hintBorderColor = if (isAndroidTv) GoldAccent.copy(alpha = 0.85f) else JadeReady.copy(alpha = 0.55f)
+            val hintTextColor = if (isAndroidTv) GoldSoft else JadeReady
+
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = DojoSurfaceHigh,
-                border = BorderStroke(1.dp, JadeReady.copy(alpha = 0.55f))
+                color = if (isAndroidTv) CrimsonPrimary.copy(alpha = 0.22f) else DojoSurfaceHigh,
+                border = BorderStroke(1.2.dp, hintBorderColor),
+                modifier = Modifier.testTag("mode_device_hint_banner")
             ) {
                 AdaptiveText(
-                    text = if (detectedDefaultMode == AppMode.TV_HOST) {
-                        stringResource(R.string.mode_auto_hint_tv)
-                    } else {
-                        stringResource(R.string.mode_auto_hint_phone)
-                    },
+                    text = hintText,
                     style = MaterialTheme.typography.labelLarge,
-                    color = JadeReady,
+                    color = hintTextColor,
+                    maxLines = 2,
                     minFontSize = 10.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     textAlign = TextAlign.Center
                 )
             }
 
-            // Adaptive Dual-Mode + Solo Practice Cards
+            // Adaptive Dual-Mode + 301/501 Arena Cards
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val wideLayout = maxWidth >= 680.dp
                 if (wideLayout) {
@@ -180,7 +200,12 @@ fun ModeSelectorScreen(
                             description = stringResource(R.string.mode_tv_host_desc),
                             icon = Icons.Default.Tv,
                             accent = CrimsonBright,
-                            isDefault = detectedDefaultMode == AppMode.TV_HOST,
+                            enabled = true,
+                            badgeText = when {
+                                isAndroidTv -> stringResource(R.string.mode_tv_only_badge)
+                                detectedDefaultMode == AppMode.TV_HOST -> stringResource(R.string.mode_default_badge)
+                                else -> null
+                            },
                             focusRequester = tvFocusRequester,
                             onClick = { onSelectMode(AppMode.TV_HOST) },
                             modifier = Modifier
@@ -190,10 +215,19 @@ fun ModeSelectorScreen(
 
                         ModeOptionCard(
                             title = stringResource(R.string.mode_phone_controller_title),
-                            description = stringResource(R.string.mode_phone_controller_desc),
-                            icon = Icons.Default.Smartphone,
+                            description = if (phoneAllowed) {
+                                stringResource(R.string.mode_phone_controller_desc)
+                            } else {
+                                stringResource(R.string.mode_unavailable_on_tv_desc)
+                            },
+                            icon = if (phoneAllowed) Icons.Default.Smartphone else Icons.Default.Lock,
                             accent = P1Accent,
-                            isDefault = detectedDefaultMode == AppMode.PHONE_CONTROLLER,
+                            enabled = phoneAllowed,
+                            badgeText = when {
+                                !phoneAllowed -> stringResource(R.string.mode_unavailable_on_tv_badge)
+                                detectedDefaultMode == AppMode.PHONE_CONTROLLER -> stringResource(R.string.mode_default_badge)
+                                else -> null
+                            },
                             focusRequester = phoneFocusRequester,
                             onClick = { onSelectMode(AppMode.PHONE_CONTROLLER) },
                             modifier = Modifier
@@ -203,10 +237,19 @@ fun ModeSelectorScreen(
 
                         ModeOptionCard(
                             title = stringResource(R.string.mode_solo_practice_title),
-                            description = stringResource(R.string.mode_solo_practice_desc),
-                            icon = Icons.Default.GpsFixed,
+                            description = if (soloAllowed) {
+                                stringResource(R.string.mode_solo_practice_desc)
+                            } else {
+                                stringResource(R.string.mode_unavailable_on_tv_desc)
+                            },
+                            icon = if (soloAllowed) Icons.Default.GpsFixed else Icons.Default.Lock,
                             accent = GoldAccent,
-                            isDefault = false,
+                            enabled = soloAllowed,
+                            badgeText = when {
+                                !soloAllowed -> stringResource(R.string.mode_unavailable_on_tv_badge)
+                                detectedDefaultMode == AppMode.SOLO_PRACTICE -> stringResource(R.string.mode_default_badge)
+                                else -> null
+                            },
                             focusRequester = soloFocusRequester,
                             onClick = { onSelectMode(AppMode.SOLO_PRACTICE) },
                             modifier = Modifier
@@ -219,12 +262,37 @@ fun ModeSelectorScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        if (isAndroidTv) {
+                            ModeOptionCard(
+                                title = stringResource(R.string.mode_tv_host_title),
+                                description = stringResource(R.string.mode_tv_host_desc),
+                                icon = Icons.Default.Tv,
+                                accent = CrimsonBright,
+                                enabled = true,
+                                badgeText = stringResource(R.string.mode_tv_only_badge),
+                                focusRequester = tvFocusRequester,
+                                onClick = { onSelectMode(AppMode.TV_HOST) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("mode_tv_host_card")
+                            )
+                        }
+
                         ModeOptionCard(
                             title = stringResource(R.string.mode_phone_controller_title),
-                            description = stringResource(R.string.mode_phone_controller_desc),
-                            icon = Icons.Default.Smartphone,
+                            description = if (phoneAllowed) {
+                                stringResource(R.string.mode_phone_controller_desc)
+                            } else {
+                                stringResource(R.string.mode_unavailable_on_tv_desc)
+                            },
+                            icon = if (phoneAllowed) Icons.Default.Smartphone else Icons.Default.Lock,
                             accent = P1Accent,
-                            isDefault = detectedDefaultMode == AppMode.PHONE_CONTROLLER,
+                            enabled = phoneAllowed,
+                            badgeText = when {
+                                !phoneAllowed -> stringResource(R.string.mode_unavailable_on_tv_badge)
+                                detectedDefaultMode == AppMode.PHONE_CONTROLLER -> stringResource(R.string.mode_default_badge)
+                                else -> null
+                            },
                             focusRequester = phoneFocusRequester,
                             onClick = { onSelectMode(AppMode.PHONE_CONTROLLER) },
                             modifier = Modifier
@@ -234,10 +302,19 @@ fun ModeSelectorScreen(
 
                         ModeOptionCard(
                             title = stringResource(R.string.mode_solo_practice_title),
-                            description = stringResource(R.string.mode_solo_practice_desc),
-                            icon = Icons.Default.GpsFixed,
+                            description = if (soloAllowed) {
+                                stringResource(R.string.mode_solo_practice_desc)
+                            } else {
+                                stringResource(R.string.mode_unavailable_on_tv_desc)
+                            },
+                            icon = if (soloAllowed) Icons.Default.GpsFixed else Icons.Default.Lock,
                             accent = GoldAccent,
-                            isDefault = false,
+                            enabled = soloAllowed,
+                            badgeText = when {
+                                !soloAllowed -> stringResource(R.string.mode_unavailable_on_tv_badge)
+                                detectedDefaultMode == AppMode.SOLO_PRACTICE -> stringResource(R.string.mode_default_badge)
+                                else -> null
+                            },
                             focusRequester = soloFocusRequester,
                             onClick = { onSelectMode(AppMode.SOLO_PRACTICE) },
                             modifier = Modifier
@@ -245,18 +322,25 @@ fun ModeSelectorScreen(
                                 .testTag("mode_solo_practice_card")
                         )
 
-                        ModeOptionCard(
-                            title = stringResource(R.string.mode_tv_host_title),
-                            description = stringResource(R.string.mode_tv_host_desc),
-                            icon = Icons.Default.Tv,
-                            accent = CrimsonBright,
-                            isDefault = detectedDefaultMode == AppMode.TV_HOST,
-                            focusRequester = tvFocusRequester,
-                            onClick = { onSelectMode(AppMode.TV_HOST) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("mode_tv_host_card")
-                        )
+                        if (!isAndroidTv) {
+                            ModeOptionCard(
+                                title = stringResource(R.string.mode_tv_host_title),
+                                description = stringResource(R.string.mode_tv_host_desc),
+                                icon = Icons.Default.Tv,
+                                accent = CrimsonBright,
+                                enabled = true,
+                                badgeText = if (detectedDefaultMode == AppMode.TV_HOST) {
+                                    stringResource(R.string.mode_default_badge)
+                                } else {
+                                    null
+                                },
+                                focusRequester = tvFocusRequester,
+                                onClick = { onSelectMode(AppMode.TV_HOST) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("mode_tv_host_card")
+                            )
+                        }
                     }
                 }
             }
@@ -378,7 +462,8 @@ private fun ModeOptionCard(
     description: String,
     icon: ImageVector,
     accent: Color,
-    isDefault: Boolean,
+    enabled: Boolean,
+    badgeText: String?,
     focusRequester: FocusRequester,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -386,22 +471,34 @@ private fun ModeOptionCard(
     var isFocused by remember { mutableStateOf(false) }
 
     val borderColor = when {
+        !enabled -> DojoBorder.copy(alpha = 0.45f)
         isFocused -> GoldAccent
-        isDefault -> accent.copy(alpha = 0.85f)
+        badgeText != null -> accent.copy(alpha = 0.85f)
         else -> DojoBorder
+    }
+
+    val interactiveModifier = if (enabled) {
+        Modifier
+            .focusRequester(focusRequester)
+            .onFocusChanged { isFocused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+    } else {
+        // Strictly non-focusable & non-clickable so Android TV D-pad focus can never land or trap here
+        Modifier
+            .focusProperties { canFocus = false }
+            .semantics { disabled() }
+            .alpha(0.48f)
     }
 
     Surface(
         modifier = modifier
             .heightIn(min = 180.dp)
-            .focusRequester(focusRequester)
-            .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable(onClick = onClick),
+            .then(interactiveModifier),
         shape = RoundedCornerShape(22.dp),
-        color = if (isFocused) DojoSurfaceHigh else DojoSurface,
-        border = BorderStroke(if (isFocused) 3.dp else 1.5.dp, borderColor),
-        tonalElevation = if (isFocused) 8.dp else 2.dp
+        color = if (enabled && isFocused) DojoSurfaceHigh else DojoSurface,
+        border = BorderStroke(if (enabled && isFocused) 3.dp else 1.5.dp, borderColor),
+        tonalElevation = if (enabled && isFocused) 8.dp else 2.dp
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -416,29 +513,37 @@ private fun ModeOptionCard(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.16f)),
+                        .background((if (enabled) accent else TextSecondary).copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = accent,
+                        tint = if (enabled) accent else TextSecondary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
 
-                if (isDefault) {
+                if (badgeText != null) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = CrimsonPrimary.copy(alpha = 0.24f),
-                        border = BorderStroke(1.dp, GoldAccent)
+                        color = if (enabled) {
+                            CrimsonPrimary.copy(alpha = 0.24f)
+                        } else {
+                            DojoSurfaceHigh
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (enabled) GoldAccent else DojoBorder
+                        ),
+                        modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)
                     ) {
                         AdaptiveText(
-                            text = stringResource(R.string.mode_default_badge),
+                            text = badgeText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = GoldSoft,
+                            color = if (enabled) GoldSoft else TextSecondary,
                             fontWeight = FontWeight.Bold,
-                            minFontSize = 10.sp,
+                            minFontSize = 9.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -448,7 +553,7 @@ private fun ModeOptionCard(
             AdaptiveText(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
+                color = if (enabled) TextPrimary else TextSecondary,
                 minFontSize = 14.sp
             )
 

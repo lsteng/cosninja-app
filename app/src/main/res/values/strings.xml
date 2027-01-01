@@ -7,29 +7,89 @@
     <string name="language_zh_tw">繁體中文</string>
     <string name="language_en">English</string>
 
-    <!-- Mode Selection -->
+    <!-- Mode Selection & Device Policy -->
     <string name="mode_selector_subtitle">Dual-Screen Motion Ninja Darts</string>
-    <string name="mode_auto_hint_tv">Android TV detected — TV Host recommended</string>
-    <string name="mode_auto_hint_phone">Handheld device detected — Phone Controller recommended</string>
+    <string name="mode_auto_hint_tv">Android TV supports Host Mode only — please use a phone as controller</string>
+    <string name="mode_auto_hint_phone">Phone detected — Phone Controller recommended (all modes available)</string>
+    <string name="mode_auto_hint_tablet">Tablet detected — all modes available</string>
+    <string name="mode_auto_hint_desktop">Desktop / Chromebook detected — mouse &amp; keyboard ready, all modes available</string>
     <string name="mode_tv_host_title">TV Host Mode</string>
-    <string name="mode_tv_host_desc">Target board, NSD &amp; LAN server for 2P Versus and 301/501 Solo</string>
+    <string name="mode_tv_host_desc">Target board, NSD &amp; LAN server for 2P Versus and 301/501 (Solo / AI / 2P)</string>
     <string name="mode_phone_controller_title">Phone Controller</string>
     <string name="mode_phone_controller_desc">Auto-discover host or enter IP; swipe up with tilt aim to throw</string>
-    <string name="mode_solo_practice_title">Solo Practice (301 / 501)</string>
-    <string name="mode_solo_practice_desc">Play offline right away! 301 or 501 countdown with bust &amp; checkout</string>
+    <string name="mode_solo_practice_title">301 / 501 Arena (Solo / AI / 2P)</string>
+    <string name="mode_solo_practice_desc">Play offline right away! Solo, 1P vs Computer AI, or 2P local 301/501</string>
     <string name="mode_default_badge">Recommended</string>
+    <string name="mode_tv_only_badge">TV Host Only</string>
+    <string name="mode_unavailable_on_tv_badge">Phone / Tablet / PC Only</string>
+    <string name="mode_unavailable_on_tv_desc">Unavailable on Android TV — open CosNinja on your phone to throw as a controller.</string>
+    <string name="tv_restricted_redirect_notice">Android TV supports Host Mode only. Redirected to TV Host — please use a phone as controller.</string>
+    <string name="tv_lobby_solo_phone_only">Connect P1 phone controller to throw in Solo 301/501 mode</string>
+    <string name="tv_lobby_vs_ai_phone_only">Connect P1 phone controller to battle Computer AI (AI throws automatically on TV)</string>
+    <string name="tv_lobby_vs_human_phone_only">Connect P1 &amp; P2 phone controllers for 301/501 Versus on TV</string>
+    <string name="tv_action_play_local_host">Play Locally on Host</string>
+    <string name="solo_desktop_controls_hint">Click target, drag pad, or press Space / Enter to throw</string>
+    <string name="action_dismiss">Dismiss</string>
     <string name="action_switch_mode">Switch Mode</string>
 
     <!-- Game Mode Labels -->
     <string name="game_mode_versus_2p">2P Versus</string>
     <string name="game_mode_solo_301">Solo 301</string>
     <string name="game_mode_solo_501">Solo 501</string>
+    <string name="game_mode_countdown_301">301 Mode</string>
+    <string name="game_mode_countdown_501">501 Mode</string>
 
     <!-- Players & Rules -->
     <string name="player_p1_label">P1 Black Dart</string>
     <string name="player_p2_label">P2 Red Dart</string>
-    <string name="rules_summary">2P 6-Dart Battle · Solo 301/501 Countdown (Bust if &lt; 0 or = 1)</string>
+    <string name="player_ai_label">P2 Computer AI</string>
+    <string name="player_ai_label_fmt">P2 AI (%1$s)</string>
+    <string name="rules_summary">2P 6-Dart Battle · 301/501 Countdown (Solo / vs AI / 2P · Bust if &lt; 0 or = 1)</string>
     <string name="solo_rules_summary">3 darts/round · Rings 10/8/5/2/1/0 · Exact 0 wins · Bust (&lt; 0 or = 1) reverts round</string>
+
+    <!-- 301/501 Setup, Modes & Computer AI -->
+    <string name="countdown_setup_title">301 / 501 Match Setup</string>
+    <string name="countdown_score_section">Starting Score</string>
+    <string name="countdown_participants_section">Participants</string>
+    <string name="countdown_ai_difficulty_section">AI Difficulty</string>
+    <string name="countdown_match_solo">Solo (1P)</string>
+    <string name="countdown_match_vs_ai">1P vs AI</string>
+    <string name="countdown_match_vs_human">2P Versus</string>
+    <string name="countdown_score_301">301</string>
+    <string name="countdown_score_501">501</string>
+    <string name="ai_difficulty_easy">Easy</string>
+    <string name="ai_difficulty_normal">Normal</string>
+    <string name="ai_difficulty_hard">Hard</string>
+    <string name="countdown_action_start">Start Match</string>
+    <string name="countdown_action_setup">Setup</string>
+    <string name="countdown_summary_solo_fmt">%1$d · Solo (1P)</string>
+    <string name="countdown_summary_vs_ai_fmt">%1$d · 1P vs AI (%2$s)</string>
+    <string name="countdown_summary_vs_human_fmt">%1$d · 2P Versus</string>
+    <string name="turn_your_turn">Your Turn</string>
+    <string name="turn_p1_turn">P1 Turn</string>
+    <string name="turn_p2_turn">P2 Turn</string>
+    <string name="turn_ai_turn">Computer\'s Turn</string>
+    <string name="turn_ai_throwing_hint">Computer AI is throwing… Input disabled</string>
+    <string name="turn_waiting_opponent">Opponent\'s turn — please wait…</string>
+    <string name="countdown_banner_hit_fmt">%1$s hit -%2$d pts</string>
+    <string name="countdown_banner_miss_fmt">%1$s missed (0 pts)</string>
+    <string name="countdown_banner_bust_fmt">%1$s BUST (-%2$d)! Reverted to %3$d</string>
+    <string name="countdown_banner_round_complete_fmt">%1$s hit -%2$d · Next turn</string>
+    <string name="countdown_banner_checkout_fmt">%1$s checkout in %2$d darts!</string>
+    <string name="countdown_result_p1_wins">P1 Black Dart Wins!</string>
+    <string name="countdown_result_p2_wins">P2 Red Dart Wins!</string>
+    <string name="countdown_result_ai_wins">Computer AI Wins!</string>
+    <string name="countdown_remaining_short_fmt">Rem %1$d</string>
+    <string name="countdown_vs_remaining_fmt">You %1$d vs Opp %2$d</string>
+    <string name="countdown_vs_ai_remaining_fmt">You %1$d vs AI %2$d</string>
+    <string name="tv_lobby_vs_ai_waiting_p1">Connect P1 phone to challenge TV AI, or tap Play Locally on TV</string>
+    <string name="tv_lobby_vs_human_waiting">Connect P1 &amp; P2 phones for 301/501, or tap Play Locally on TV</string>
+    <string name="tv_action_play_local_tv">Play Locally on TV</string>
+    <string name="tv_player_ai_ready_fmt">AI Ready (%1$s)</string>
+    <string name="phone_lobby_vs_ai_fmt">%1$d · 1P vs AI (%2$s)</string>
+    <string name="phone_lobby_vs_human_fmt">%1$d · 2P Countdown</string>
+    <string name="phone_result_ai_won">Computer AI Wins! Try Again</string>
+    <string name="error_ai_p2_reserved">Slot P2 is controlled by Computer AI</string>
 
     <!-- Solo 301/501 -->
     <string name="solo_remaining_label">Remaining</string>
@@ -46,8 +106,8 @@
     <string name="solo_action_standalone_tv">Play Solo on TV</string>
     <string name="solo_action_throw_dart">Throw Dart</string>
     <string name="solo_tv_aim_hint">D-Pad to aim · OK or Tap target to throw</string>
-    <string name="solo_phone_practice_title">Solo 301 / 501 Practice</string>
-    <string name="solo_phone_waiting_p1">Only P1 is needed for Solo, or tap \"Play Solo on TV\" to start locally</string>
+    <string name="solo_phone_practice_title">301 / 501 Arena</string>
+    <string name="solo_phone_waiting_p1">Only P1 is needed for Solo, or tap \"Play Locally on TV\" to start</string>
     <string name="solo_challenge_header_fmt">Solo %1$d Challenge</string>
     <string name="solo_challenge_full_fmt">Solo %1$d Countdown</string>
     <string name="solo_remaining_header_fmt">Solo %1$d · Remaining</string>
@@ -59,13 +119,13 @@
     <string name="solo_round_and_start_fmt">Rd %1$d · Start %2$d</string>
     <string name="solo_darts_and_busts_fmt">%1$d Darts · %2$d Busts</string>
     <string name="solo_mode_finished_fmt">%1$d Mode Cleared</string>
-    <string name="solo_practice_initial_hint">Choose 301 or 501, then swipe up or tap the target</string>
+    <string name="solo_practice_initial_hint">Choose mode &amp; score, then swipe up or tap the target</string>
     <string name="solo_practice_started_fmt">Start %1$d pts! 3 darts per round</string>
     <string name="solo_tap_or_fling_hint_fmt">Y=%1$s · Or tap target above to throw</string>
     <string name="solo_deduct_points_fmt">-%1$d pts</string>
     <string name="solo_miss_zero">Miss 0 pts</string>
     <string name="solo_banner_started_fmt">Solo %1$d started! Hit exact 0 to win</string>
-    <string name="solo_banner_tv_standalone_fmt">TV Solo %1$d challenge started!</string>
+    <string name="solo_banner_tv_standalone_fmt">TV %1$d match started!</string>
     <string name="solo_banner_checkout_fmt">Checkout! Finished in %1$d darts</string>
     <string name="solo_banner_bust_fmt">BUST (-%1$d)! Reverted to %2$d pts</string>
     <string name="solo_banner_bust_simple_fmt">BUST! Reverted to %1$d pts</string>

@@ -24,7 +24,10 @@ sealed interface UiText {
         is Resource -> if (args.isEmpty()) {
             stringResource(resId)
         } else {
-            stringResource(resId, *args.toTypedArray())
+            val resolvedArgs = args.map { arg ->
+                if (arg is UiText) arg.asString() else arg
+            }
+            stringResource(resId, *resolvedArgs.toTypedArray())
         }
     }
 
@@ -33,7 +36,10 @@ sealed interface UiText {
         is Resource -> if (args.isEmpty()) {
             context.getString(resId)
         } else {
-            context.getString(resId, *args.toTypedArray())
+            val resolvedArgs = args.map { arg ->
+                if (arg is UiText) arg.asString(context) else arg
+            }
+            context.getString(resId, *resolvedArgs.toTypedArray())
         }
     }
 }

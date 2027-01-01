@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Card
@@ -81,6 +82,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cosninja.darts.R
+import com.cosninja.darts.model.AiDifficulty
+import com.cosninja.darts.model.CountdownMatchType
 import com.cosninja.darts.model.DiscoveredHost
 import com.cosninja.darts.model.MatchPhase
 import com.cosninja.darts.model.MatchWinner
@@ -518,12 +521,23 @@ private fun SlotSelectionLobbyContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        AdaptiveText(
-            text = if (state.gameMode.isSoloCountdown) {
+        val lobbyTitle = when {
+            state.gameMode.isSoloCountdown && state.matchType == CountdownMatchType.VS_AI ->
+                stringResource(
+                    R.string.phone_lobby_vs_ai_fmt,
+                    state.startingScore,
+                    phoneAiDifficultyLabel(state.aiDifficulty)
+                )
+            state.gameMode.isSoloCountdown && state.matchType == CountdownMatchType.VS_HUMAN ->
+                stringResource(R.string.phone_lobby_vs_human_fmt, state.startingScore)
+            state.gameMode.isSoloCountdown ->
                 stringResource(R.string.solo_challenge_full_fmt, state.startingScore)
-            } else {
+            else ->
                 stringResource(R.string.phone_choose_slot_title)
-            },
+        }
+
+        AdaptiveText(
+            text = lobbyTitle,
             style = MaterialTheme.typography.headlineMedium,
             color = if (state.gameMode.isSoloCountdown) GoldSoft else TextPrimary
         )
@@ -540,7 +554,10 @@ private fun SlotSelectionLobbyContent(
             textAlign = TextAlign.Center
         )
 
-        if (state.gameMode.isSoloCountdown) {
+        val singleHumanSlotOnly = state.gameMode.isSoloCountdown &&
+            state.matchType != CountdownMatchType.VS_HUMAN
+
+        if (singleHumanSlotOnly) {
             SlotJoinCard(
                 slot = PlayerSlot.P1,
                 label = stringResource(R.string.player_p1_label),
@@ -730,12 +747,28 @@ private fun FlingLaunchPadContent(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             AdaptiveText(
-                                text = stringResource(R.string.solo_remaining_header_fmt, state.startingScore),
+                                text = if (state.isDualCountdown) {
+                                    if (state.matchType == CountdownMatchType.VS_AI) {
+                                        stringResource(
+                                            R.string.countdown_vs_ai_remaining_fmt,
+                                            state.myRemainingScore,
+                                            state.opponentRemainingScore
+                                        )
+                                    } else {
+                                        stringResource(
+                                            R.string.countdown_vs_remaining_fmt,
+                                            state.myRemainingScore,
+                                            state.opponentRemainingScore
+                                        )
+                                    }
+                                } else {
+                                    stringResource(R.string.solo_remaining_header_fmt, state.startingScore)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = TextSecondary
+                                color = if (state.isDualCountdown) GoldSoft else TextSecondary
                             )
                             AdaptiveText(
-                                text = "${state.remainingScore}",
+                                text = "${state.myRemainingScore}",
                                 style = MaterialTheme.typography.headlineLarge,
                                 color = if (state.lastBust) CrimsonBright else GoldAccent,
                                 minFontSize = 22.sp
@@ -748,8 +781,8 @@ private fun FlingLaunchPadContent(
                             AdaptiveText(
                                 text = stringResource(
                                     R.string.solo_round_and_start_fmt,
-                                    state.roundNumber,
-                                    state.roundStartScore
+                                    state.myRoundNumber,
+                                    state.myRoundStartScore
                                 ),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = TextPrimary
@@ -757,11 +790,11 @@ private fun FlingLaunchPadContent(
                             AdaptiveText(
                                 text = stringResource(
                                     R.string.solo_darts_and_busts_fmt,
-                                    state.totalDartsThrown,
-                                    state.bustCount
+                                    state.myTotalDartsThrown,
+                                    state.myBustCount
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (state.bustCount > 0) CrimsonBright else TextSecondary
+                                color = if (state.myBustCount > 0) CrimsonBright else TextSecondary
                             )
                         }
                     }
@@ -772,19 +805,31 @@ private fun FlingLaunchPadContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         DartCountPips(
-                            player = PlayerSlot.P1,
-                            shotsFired = state.dartInRound,
+                            player = slot,
+                            shotsFired = state.myDartInRound,
                             totalDarts = state.dartsPerRound,
                             pipSize = 20.dp
                         )
                         AdaptiveText(
-                            text = stringResource(
-                                R.string.solo_round_darts_fmt,
-                                state.dartInRound,
-                                state.dartsPerRound
-                            ),
+                            text = if (state.isDualCountdown) {
+                                when {
+                                    state.isAiTurn -> stringResource(R.string.turn_ai_turn)
+                                    state.canThrow -> stringResource(R.string.turn_your_turn)
+                                    else -> stringResource(R.string.turn_waiting_opponent)
+                                }
+                            } else {
+                                stringResource(
+                                    R.string.solo_round_darts_fmt,
+                                    state.myDartInRound,
+                                    state.dartsPerRound
+                                )
+                            },
                             style = MaterialTheme.typography.labelLarge,
-                            color = TextPrimary
+                            color = when {
+                                state.isAiTurn -> CrimsonBright
+                                state.canThrow -> JadeReady
+                                else -> TextSecondary
+                            }
                         )
                     }
                 } else {
@@ -1050,6 +1095,38 @@ private fun FlingLaunchPadContent(
                             color = TextPrimary
                         )
                     }
+                } else if (state.isAiTurn) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SmartToy,
+                            contentDescription = null,
+                            tint = CrimsonBright,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        AdaptiveText(
+                            text = stringResource(R.string.turn_ai_turn),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = GoldSoft,
+                            textAlign = TextAlign.Center
+                        )
+                        AdaptiveText(
+                            text = stringResource(R.string.turn_ai_throwing_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextSecondary,
+                            maxLines = 2,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else if (state.isDualCountdown) {
+                    AdaptiveText(
+                        text = stringResource(R.string.turn_waiting_opponent),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GoldSoft,
+                        textAlign = TextAlign.Center
+                    )
                 } else {
                     AdaptiveText(
                         text = stringResource(R.string.phone_shots_done),
@@ -1082,28 +1159,30 @@ private fun PhoneResultContent(
     modifier: Modifier = Modifier
 ) {
     val isSolo = state.gameMode.isSoloCountdown
+    val isSingleSolo = isSolo && !state.isDualCountdown
     val winner = state.winner ?: MatchWinner.DRAW
     val mySlot = state.selectedSlot
 
-    val title = if (isSolo) {
-        stringResource(R.string.solo_checkout_title)
-    } else {
-        when {
-            winner == MatchWinner.DRAW -> stringResource(R.string.phone_result_draw)
-            mySlot != null && winner.code == mySlot.code -> stringResource(R.string.phone_result_win)
-            else -> stringResource(R.string.phone_result_lose)
-        }
+    val title = when {
+        isSingleSolo -> stringResource(R.string.solo_checkout_title)
+        state.isDualCountdown && state.matchType == CountdownMatchType.VS_AI && winner == MatchWinner.P2 ->
+            stringResource(R.string.phone_result_ai_won)
+        winner == MatchWinner.DRAW -> stringResource(R.string.phone_result_draw)
+        mySlot != null && winner.code == mySlot.code -> stringResource(R.string.phone_result_win)
+        else -> stringResource(R.string.phone_result_lose)
     }
 
     val accentColor = when {
-        isSolo -> GoldAccent
+        isSingleSolo -> GoldAccent
         winner == MatchWinner.DRAW -> GoldSoft
         mySlot != null && winner.code == mySlot.code -> GoldAccent
         else -> CrimsonBright
     }
 
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -1140,7 +1219,7 @@ private fun PhoneResultContent(
                     textAlign = TextAlign.Center
                 )
 
-                if (isSolo) {
+                if (isSingleSolo) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1167,6 +1246,29 @@ private fun PhoneResultContent(
                             label = stringResource(R.string.solo_bust_count_label),
                             value = "${state.bustCount}",
                             accent = CrimsonBright,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else if (state.isDualCountdown) {
+                    val p2Label = if (state.matchType == CountdownMatchType.VS_AI) {
+                        stringResource(R.string.player_ai_label)
+                    } else {
+                        stringResource(R.string.player_p2_label)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ResultStatTile(
+                            label = stringResource(R.string.player_p1_label),
+                            value = stringResource(R.string.countdown_remaining_short_fmt, state.p1Score),
+                            accent = P1Accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ResultStatTile(
+                            label = p2Label,
+                            value = stringResource(R.string.countdown_remaining_short_fmt, state.p2Score),
+                            accent = P2Accent,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -1248,4 +1350,11 @@ private fun ResultStatTile(
             )
         }
     }
+}
+
+@Composable
+private fun phoneAiDifficultyLabel(difficulty: AiDifficulty): String = when (difficulty) {
+    AiDifficulty.EASY -> stringResource(R.string.ai_difficulty_easy)
+    AiDifficulty.NORMAL -> stringResource(R.string.ai_difficulty_normal)
+    AiDifficulty.HARD -> stringResource(R.string.ai_difficulty_hard)
 }

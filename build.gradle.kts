@@ -5,6 +5,7 @@ plugins {
   alias(libs.plugins.google.devtools.ksp) apply false
   alias(libs.plugins.secrets) apply false
   alias(libs.plugins.google.services) apply false
+  alias(libs.plugins.firebase.crashlytics) apply false
 }
 
 // On clean CI checkouts where gitignored debug.keystore is absent, decode debug.keystore.base64.
