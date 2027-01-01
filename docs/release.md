@@ -30,7 +30,7 @@ CI 建置步驟：
 - 發布前確認 `PRIVACY.md`、`docs/privacy.md` 與商店資料安全表單一致揭露 Firebase Analytics 與 Crashlytics 資料收集項目。
 
 ### Play 商店視覺素材清單（`store-assets/`）
-全部為 8-bit sRGB 不透明 PNG，涵蓋 `zh-TW` 與 `en-US`：
+涵蓋 `zh-TW` 與 `en-US`；除 Google Play Games 電腦版 Logo（`600 × 400`）為透明背景 sRGBA PNG 外，其餘均為不透明 8-bit sRGB PNG：
 
 | 檔名 | 尺寸（px） | 語系 | 用途 |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ CI 建置步驟：
 | `tv-01.png`, `tv-02.png` / `tv-en-01.png`, `tv-en-02.png` | `1920 × 1080` | `zh-TW` / `en-US` | Android TV 主機截圖 |
 | `tv-banner-1280x720.png` / `tv-banner-en-1280x720.png` | `1280 × 720` | `zh-TW` / `en-US` | Android TV 橫幅 Banner |
 | `desktop-01.png`, `desktop-02.png` / `desktop-en-01.png`, `desktop-en-02.png` | `1920 × 1080` | `zh-TW` / `en-US` | Chromebook / 桌面 / Play Games on PC 截圖 |
-| `pc-logo-600x310.png` / `pc-logo-en-600x310.png` | `600 × 310` | `zh-TW` / `en-US` | Google Play Games on PC Logo |
+| `pc-logo-600x400.png` / `pc-logo-en-600x400.png` | `600 × 400` | `zh-TW` / `en-US` | Google Play Games 電腦版透明背景 Logo（PNG32 RGBA） |
 | `pc-feature-1920x1080.png` / `pc-feature-en-1920x1080.png` | `1920 × 1080` | `zh-TW` / `en-US` | Google Play Games on PC 宣傳圖 |
 
 ---
@@ -69,4 +69,4 @@ This repository follows **Firebase Plan B** (`google-services.json` is excluded 
 - Keep `PRIVACY.md`, `docs/privacy.md`, and store Data Safety declarations aligned with Firebase Analytics and Crashlytics telemetry.
 
 ### Play Store Assets Inventory (`store-assets/`)
-All 21 assets are opaque 8-bit sRGB PNGs covering `zh-TW` and `en-US` (see exact dimensions in the table above).
+All 21 assets cover `zh-TW` and `en-US`: Google Play Games on PC logos (`600 × 400`) are transparent 8-bit sRGBA PNGs, while all other screenshots, banners, feature graphics, and icons are opaque 8-bit sRGB PNGs (see exact dimensions in the table above).

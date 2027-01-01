@@ -79,7 +79,7 @@
 - [`docs/overview.md`](docs/overview.md)｜[`docs/architecture.md`](docs/architecture.md)｜[`docs/data-sources.md`](docs/data-sources.md)｜[`docs/protocol.md`](docs/protocol.md)｜[`docs/privacy.md`](docs/privacy.md)｜[`docs/release.md`](docs/release.md)｜[`CODING_STYLE.md`](CODING_STYLE.md)｜[`PRIVACY.md`](PRIVACY.md)
 
 ### Play 商店視覺素材清單（`store-assets/`）
-全部為 8-bit sRGB 不透明 PNG，涵蓋手機、Android TV、Chromebook / 桌面與 Google Play Games on PC（繁體中文 `zh-TW` 與英文 `en-US`）：
+涵蓋手機、Android TV、Chromebook / 桌面與 Google Play Games on PC（繁體中文 `zh-TW` 與英文 `en-US`）；除 Google Play Games 電腦版 Logo（`600 × 400`）為透明背景 8-bit sRGBA PNG 外，其餘均為不透明 8-bit sRGB PNG：
 
 | 檔名 | 尺寸（px） | 語系 | 用途 |
 | --- | --- | --- | --- |
@@ -94,8 +94,8 @@
 | `store-assets/tv-banner-en-1280x720.png` | `1280 × 720` | `en-US` | Android TV Banner |
 | `store-assets/desktop-01.png`, `desktop-02.png` | `1920 × 1080` | `zh-TW` | Chromebook / 桌面 / Play Games on PC 橫向截圖 |
 | `store-assets/desktop-en-01.png`, `desktop-en-02.png` | `1920 × 1080` | `en-US` | Desktop / Chromebook / Play Games on PC Screenshots |
-| `store-assets/pc-logo-600x310.png` | `600 × 310` | `zh-TW` | Google Play Games on PC Logo |
-| `store-assets/pc-logo-en-600x310.png` | `600 × 310` | `en-US` | Google Play Games on PC Logo |
+| `store-assets/pc-logo-600x400.png` | `600 × 400` | `zh-TW` | Google Play Games 電腦版透明背景 Logo（含「CosNinja 飛鏢達人」） |
+| `store-assets/pc-logo-en-600x400.png` | `600 × 400` | `en-US` | Google Play Games on PC Transparent Logo (`CosNinja Darts Master`) |
 | `store-assets/pc-feature-1920x1080.png` | `1920 × 1080` | `zh-TW` | Google Play Games on PC 宣傳圖 |
 | `store-assets/pc-feature-en-1920x1080.png` | `1920 × 1080` | `en-US` | Google Play Games on PC Feature Graphic |
 
@@ -159,7 +159,7 @@ A single Android app built with Kotlin and Jetpack Compose offering multi-mode m
 - Data collected and transmitted to Google includes **Device ID (raw Android ID / SSAID set as `userId`)**, **crash logs**, **diagnostics**, **app interactions**, **approximate location**, and **Advertising ID (`AD_ID` permission)**. LAN gameplay traffic and accelerometer readings stay strictly local. See [`PRIVACY.md`](PRIVACY.md) and [`docs/privacy.md`](docs/privacy.md) for full details.
 
 ### Play Store Assets Inventory (`store-assets/`)
-All assets are opaque 8-bit sRGB PNGs covering Phone, Android TV, Desktop/Chromebook, and Google Play Games on PC across both `zh-TW` and `en-US` (see table above for exact filenames and dimensions).
+Covers Phone, Android TV, Desktop/Chromebook, and Google Play Games on PC across both `zh-TW` and `en-US`: Google Play Games on PC logos (`600 × 400`) are transparent 8-bit sRGBA PNGs, and all other assets are opaque 8-bit sRGB PNGs (see table above for exact filenames and dimensions).
 
 ### Documentation Index (OKF Docs)
 - [`docs/overview.md`](docs/overview.md) · [`docs/architecture.md`](docs/architecture.md) · [`docs/data-sources.md`](docs/data-sources.md) · [`docs/protocol.md`](docs/protocol.md) · [`docs/privacy.md`](docs/privacy.md) · [`docs/release.md`](docs/release.md) · [`CODING_STYLE.md`](CODING_STYLE.md) · [`PRIVACY.md`](PRIVACY.md)
