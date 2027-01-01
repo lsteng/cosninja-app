@@ -1,5 +1,7 @@
 package com.cosninja.darts.network
 
+import com.cosninja.darts.R
+import com.cosninja.darts.i18n.UiText
 import com.cosninja.darts.protocol.GameMessage
 import com.cosninja.darts.protocol.GameMessageCodec
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,7 +26,7 @@ class CosNinjaClient {
         data object Disconnected : ConnectionState
         data class Connecting(val host: String, val port: Int) : ConnectionState
         data class Connected(val host: String, val port: Int) : ConnectionState
-        data class Error(val message: String) : ConnectionState
+        data class Error(val message: UiText) : ConnectionState
     }
 
     private val okHttpClient = OkHttpClient.Builder()
@@ -46,7 +48,7 @@ class CosNinjaClient {
         disconnect()
         val cleanHost = host.trim()
         if (cleanHost.isEmpty() || port !in 1..65535) {
-            _connectionState.value = ConnectionState.Error("無效的 IP 或連接埠")
+            _connectionState.value = ConnectionState.Error(UiText.Resource(R.string.error_invalid_ip_port))
             return
         }
 
@@ -77,7 +79,14 @@ class CosNinjaClient {
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    _connectionState.value = ConnectionState.Error(t.message ?: "無法連線至主機")
+                    val detail = t.message?.takeIf { it.isNotBlank() }
+                    _connectionState.value = ConnectionState.Error(
+                        if (detail != null) {
+                            UiText.Dynamic(detail)
+                        } else {
+                            UiText.Resource(R.string.error_cannot_connect_host)
+                        }
+                    )
                 }
             }
         )

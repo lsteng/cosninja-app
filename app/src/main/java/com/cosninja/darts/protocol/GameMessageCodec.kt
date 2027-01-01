@@ -1,5 +1,6 @@
 package com.cosninja.darts.protocol
 
+import com.cosninja.darts.model.GameMode
 import com.cosninja.darts.model.GameRules
 import com.cosninja.darts.model.MatchPhase
 import com.cosninja.darts.model.MatchWinner
@@ -24,12 +25,18 @@ object GameMessageCodec {
                     w.name("hostName").value(message.hostName)
                     w.name("maxPlayers").value(message.maxPlayers)
                     w.name("dartsPerPlayer").value(message.dartsPerPlayer)
+                    w.name("gameMode").value(message.gameMode.code)
+                    w.name("startingScore").value(message.startingScore)
+                    w.name("dartsPerRound").value(message.dartsPerRound)
                 }
 
                 is GameMessage.Started -> {
                     w.name("dartsPerPlayer").value(message.dartsPerPlayer)
                     w.name("p1Name").value(message.p1Name)
                     w.name("p2Name").value(message.p2Name)
+                    w.name("gameMode").value(message.gameMode.code)
+                    w.name("startingScore").value(message.startingScore)
+                    w.name("dartsPerRound").value(message.dartsPerRound)
                 }
 
                 is GameMessage.PlayerJoined -> {
@@ -75,6 +82,17 @@ object GameMessageCodec {
                     if (message.lastY != null) {
                         w.name("lastY").value(message.lastY.toDouble())
                     }
+                    w.name("gameMode").value(message.gameMode.code)
+                    w.name("startingScore").value(message.startingScore)
+                    w.name("remainingScore").value(message.remainingScore)
+                    w.name("roundStartScore").value(message.roundStartScore)
+                    w.name("roundNumber").value(message.roundNumber)
+                    w.name("dartInRound").value(message.dartInRound)
+                    w.name("dartsPerRound").value(message.dartsPerRound)
+                    w.name("totalDartsThrown").value(message.totalDartsThrown)
+                    w.name("bustCount").value(message.bustCount)
+                    w.name("lastBust").value(message.lastBust)
+                    w.name("lastCheckout").value(message.lastCheckout)
                 }
 
                 is GameMessage.GameOver -> {
@@ -83,10 +101,18 @@ object GameMessageCodec {
                     w.name("p2Score").value(message.p2Score)
                     w.name("p1Shots").value(message.p1Shots)
                     w.name("p2Shots").value(message.p2Shots)
+                    w.name("gameMode").value(message.gameMode.code)
+                    w.name("startingScore").value(message.startingScore)
+                    w.name("totalRounds").value(message.totalRounds)
+                    w.name("totalDartsThrown").value(message.totalDartsThrown)
+                    w.name("bustCount").value(message.bustCount)
                 }
 
                 is GameMessage.Restart -> {
                     w.name("requestedBy").value(message.requestedBy)
+                    if (message.gameMode != null) {
+                        w.name("gameMode").value(message.gameMode.code)
+                    }
                 }
 
                 is GameMessage.Exit -> {
@@ -145,17 +171,29 @@ object GameMessageCodec {
                 (fields[key] as? Boolean) ?: default
 
             when (str("type")) {
-                GameMessage.TYPE_LAUNCHED -> GameMessage.Launched(
-                    hostName = str("hostName", "CosNinja TV"),
-                    maxPlayers = intVal("maxPlayers", GameRules.MAX_PLAYERS),
-                    dartsPerPlayer = intVal("dartsPerPlayer", GameRules.DARTS_PER_PLAYER)
-                )
+                GameMessage.TYPE_LAUNCHED -> {
+                    val mode = GameMode.fromCode(strOrNull("gameMode"))
+                    GameMessage.Launched(
+                        hostName = str("hostName", "CosNinja TV"),
+                        maxPlayers = intVal("maxPlayers", GameRules.MAX_PLAYERS),
+                        dartsPerPlayer = intVal("dartsPerPlayer", GameRules.DARTS_PER_PLAYER),
+                        gameMode = mode,
+                        startingScore = intVal("startingScore", mode.startingScore),
+                        dartsPerRound = intVal("dartsPerRound", GameRules.SOLO_DARTS_PER_ROUND)
+                    )
+                }
 
-                GameMessage.TYPE_STARTED -> GameMessage.Started(
-                    dartsPerPlayer = intVal("dartsPerPlayer", GameRules.DARTS_PER_PLAYER),
-                    p1Name = str("p1Name"),
-                    p2Name = str("p2Name")
-                )
+                GameMessage.TYPE_STARTED -> {
+                    val mode = GameMode.fromCode(strOrNull("gameMode"))
+                    GameMessage.Started(
+                        dartsPerPlayer = intVal("dartsPerPlayer", GameRules.DARTS_PER_PLAYER),
+                        p1Name = str("p1Name"),
+                        p2Name = str("p2Name"),
+                        gameMode = mode,
+                        startingScore = intVal("startingScore", mode.startingScore),
+                        dartsPerRound = intVal("dartsPerRound", GameRules.SOLO_DARTS_PER_ROUND)
+                    )
+                }
 
                 GameMessage.TYPE_PLAYER_JOINED -> {
                     val slot = PlayerSlot.fromCode(str("slot")) ?: return null
@@ -181,37 +219,61 @@ object GameMessageCodec {
                     )
                 }
 
-                GameMessage.TYPE_SCORE_SYNC -> GameMessage.ScoreSync(
-                    p1Score = intVal("p1Score"),
-                    p2Score = intVal("p2Score"),
-                    p1Shots = intVal("p1Shots"),
-                    p2Shots = intVal("p2Shots"),
-                    dartsPerPlayer = intVal("dartsPerPlayer", GameRules.DARTS_PER_PLAYER),
-                    phase = MatchPhase.fromCode(str("phase")),
-                    p1Joined = boolVal("p1Joined"),
-                    p2Joined = boolVal("p2Joined"),
-                    p1Name = str("p1Name"),
-                    p2Name = str("p2Name"),
-                    lastPlayer = PlayerSlot.fromCode(strOrNull("lastPlayer")),
-                    lastPoints = intOrNull("lastPoints"),
-                    lastX = floatOrNull("lastX"),
-                    lastY = floatOrNull("lastY")
-                )
+                GameMessage.TYPE_SCORE_SYNC -> {
+                    val mode = GameMode.fromCode(strOrNull("gameMode"))
+                    GameMessage.ScoreSync(
+                        p1Score = intVal("p1Score"),
+                        p2Score = intVal("p2Score"),
+                        p1Shots = intVal("p1Shots"),
+                        p2Shots = intVal("p2Shots"),
+                        dartsPerPlayer = intVal("dartsPerPlayer", GameRules.DARTS_PER_PLAYER),
+                        phase = MatchPhase.fromCode(str("phase")),
+                        p1Joined = boolVal("p1Joined"),
+                        p2Joined = boolVal("p2Joined"),
+                        p1Name = str("p1Name"),
+                        p2Name = str("p2Name"),
+                        lastPlayer = PlayerSlot.fromCode(strOrNull("lastPlayer")),
+                        lastPoints = intOrNull("lastPoints"),
+                        lastX = floatOrNull("lastX"),
+                        lastY = floatOrNull("lastY"),
+                        gameMode = mode,
+                        startingScore = intVal("startingScore", mode.startingScore),
+                        remainingScore = intVal("remainingScore"),
+                        roundStartScore = intVal("roundStartScore"),
+                        roundNumber = intVal("roundNumber", 1),
+                        dartInRound = intVal("dartInRound"),
+                        dartsPerRound = intVal("dartsPerRound", GameRules.SOLO_DARTS_PER_ROUND),
+                        totalDartsThrown = intVal("totalDartsThrown"),
+                        bustCount = intVal("bustCount"),
+                        lastBust = boolVal("lastBust"),
+                        lastCheckout = boolVal("lastCheckout")
+                    )
+                }
 
                 GameMessage.TYPE_GAME_OVER -> {
                     val winner = MatchWinner.fromCode(str("winner")) ?: MatchWinner.DRAW
+                    val mode = GameMode.fromCode(strOrNull("gameMode"))
                     GameMessage.GameOver(
                         winner = winner,
                         p1Score = intVal("p1Score"),
                         p2Score = intVal("p2Score"),
                         p1Shots = intVal("p1Shots"),
-                        p2Shots = intVal("p2Shots")
+                        p2Shots = intVal("p2Shots"),
+                        gameMode = mode,
+                        startingScore = intVal("startingScore", mode.startingScore),
+                        totalRounds = intVal("totalRounds"),
+                        totalDartsThrown = intVal("totalDartsThrown"),
+                        bustCount = intVal("bustCount")
                     )
                 }
 
-                GameMessage.TYPE_RESTART -> GameMessage.Restart(
-                    requestedBy = str("requestedBy", "HOST")
-                )
+                GameMessage.TYPE_RESTART -> {
+                    val modeStr = strOrNull("gameMode")
+                    GameMessage.Restart(
+                        requestedBy = str("requestedBy", "HOST"),
+                        gameMode = if (modeStr != null) GameMode.fromCode(modeStr) else null
+                    )
+                }
 
                 GameMessage.TYPE_EXIT -> GameMessage.Exit(
                     requestedBy = str("requestedBy", "HOST"),

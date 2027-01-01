@@ -2,7 +2,23 @@ package com.cosninja.darts.model
 
 enum class AppMode {
     TV_HOST,
-    PHONE_CONTROLLER
+    PHONE_CONTROLLER,
+    SOLO_PRACTICE
+}
+
+enum class GameMode(val code: String, val startingScore: Int) {
+    VERSUS_2P("versus_2p", 0),
+    SOLO_301("solo_301", 301),
+    SOLO_501("solo_501", 501);
+
+    val isSoloCountdown: Boolean
+        get() = this == SOLO_301 || this == SOLO_501
+
+    companion object {
+        fun fromCode(code: String?): GameMode = entries.firstOrNull {
+            it.code.equals(code, ignoreCase = true)
+        } ?: VERSUS_2P
+    }
 }
 
 enum class PlayerSlot(val code: String) {
@@ -72,6 +88,7 @@ data class DiscoveredHost(
 object GameRules {
     const val MAX_PLAYERS = 2
     const val DARTS_PER_PLAYER = 6
+    const val SOLO_DARTS_PER_ROUND = 3
     const val DEFAULT_PORT = 8989
     const val NSD_SERVICE_TYPE = "_cosninja._tcp."
     const val NSD_SERVICE_TYPE_DISPLAY = "_cosninja._tcp"

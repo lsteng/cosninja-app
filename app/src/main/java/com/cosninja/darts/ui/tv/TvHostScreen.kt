@@ -1,6 +1,7 @@
 package com.cosninja.darts.ui.tv
 
 import android.app.Activity
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -8,78 +9,95 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Border
-import androidx.tv.material3.Button as TvButton
-import androidx.tv.material3.ButtonDefaults as TvButtonDefaults
-import androidx.tv.material3.OutlinedButton as TvOutlinedButton
 import com.cosninja.darts.R
+import com.cosninja.darts.game.SoloCountdownState
+import com.cosninja.darts.game.SoloShotOutcome
+import com.cosninja.darts.i18n.UiText
+import com.cosninja.darts.model.GameMode
 import com.cosninja.darts.model.GameRules
 import com.cosninja.darts.model.MatchPhase
 import com.cosninja.darts.model.MatchWinner
 import com.cosninja.darts.model.PlayerSlot
 import com.cosninja.darts.model.PlayerState
+import com.cosninja.darts.ui.components.AdaptiveText
 import com.cosninja.darts.ui.components.DartCountPips
 import com.cosninja.darts.ui.components.DartTargetCanvas
 import com.cosninja.darts.ui.components.ShurikenIcon
+import com.cosninja.darts.ui.components.TvAutoButton
+import com.cosninja.darts.ui.components.TvAutoOutlinedButton
 import com.cosninja.darts.ui.theme.CosNinjaTvTheme
 import com.cosninja.darts.ui.theme.CrimsonBright
-import com.cosninja.darts.ui.theme.CrimsonPrimary
 import com.cosninja.darts.ui.theme.DojoBorder
 import com.cosninja.darts.ui.theme.DojoSurface
 import com.cosninja.darts.ui.theme.DojoSurfaceHigh
@@ -102,7 +120,6 @@ fun TvHostScreen(
     val context = LocalContext.current
     val view = LocalView.current
 
-    // Keep screen permanently awake while TV Host mode is active
     DisposableEffect(view, context) {
         view.keepScreenOn = true
         val window = (context as? Activity)?.window
@@ -132,6 +149,33 @@ fun TvHostScreen(
                     )
                 )
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .onPreviewKeyEvent { keyEvent ->
+                    if (state.isLocalSoloActive &&
+                        state.phase == MatchPhase.PLAYING &&
+                        keyEvent.type == KeyEventType.KeyDown
+                    ) {
+                        when (keyEvent.nativeKeyEvent.keyCode) {
+                            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                                viewModel.moveTvAim(-0.04f, 0f); true
+                            }
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                viewModel.moveTvAim(0.04f, 0f); true
+                            }
+                            KeyEvent.KEYCODE_DPAD_UP -> {
+                                viewModel.moveTvAim(0f, -0.04f); true
+                            }
+                            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                                viewModel.moveTvAim(0f, 0.04f); true
+                            }
+                            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                                viewModel.fireTvStandaloneShot(); true
+                            }
+                            else -> false
+                        }
+                    } else {
+                        false
+                    }
+                }
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -159,35 +203,53 @@ fun TvHostScreen(
                             horizontalArrangement = Arrangement.spacedBy(20.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            PlayerScoreCard(
-                                player = state.p1,
-                                isWinner = state.winner == MatchWinner.P1,
-                                modifier = Modifier
-                                    .width(230.dp)
-                                    .fillMaxHeight(0.86f)
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                DartTargetCanvas(
-                                    landedHits = state.landedHits,
-                                    activeFlight = state.activeFlight,
-                                    onFlightImpact = viewModel::onFlightImpact,
-                                    modifier = Modifier.fillMaxHeight(0.96f)
+                            if (state.gameMode.isSoloCountdown) {
+                                SoloScoreLeftCard(
+                                    solo = state.soloState,
+                                    isBust = state.isBustBanner,
+                                    modifier = Modifier
+                                        .width(240.dp)
+                                        .fillMaxHeight(0.86f)
+                                )
+                            } else {
+                                PlayerScoreCard(
+                                    player = state.p1,
+                                    isWinner = state.winner == MatchWinner.P1,
+                                    modifier = Modifier
+                                        .width(240.dp)
+                                        .fillMaxHeight(0.86f)
                                 )
                             }
 
-                            PlayerScoreCard(
-                                player = state.p2,
-                                isWinner = state.winner == MatchWinner.P2,
+                            TvTargetCenterPane(
+                                state = state,
+                                onFlightImpact = viewModel::onFlightImpact,
+                                onTapShot = viewModel::fireTvTapShot,
                                 modifier = Modifier
-                                    .width(230.dp)
-                                    .fillMaxHeight(0.86f)
+                                    .weight(1f)
+                                    .fillMaxHeight()
                             )
+
+                            if (state.gameMode.isSoloCountdown) {
+                                SoloRoundRightCard(
+                                    solo = state.soloState,
+                                    isLocalStandalone = state.isLocalSoloActive,
+                                    bannerText = state.lastBannerText,
+                                    isBust = state.isBustBanner,
+                                    onFireLocal = viewModel::fireTvStandaloneShot,
+                                    modifier = Modifier
+                                        .width(240.dp)
+                                        .fillMaxHeight(0.86f)
+                                )
+                            } else {
+                                PlayerScoreCard(
+                                    player = state.p2,
+                                    isWinner = state.winner == MatchWinner.P2,
+                                    modifier = Modifier
+                                        .width(240.dp)
+                                        .fillMaxHeight(0.86f)
+                                )
+                            }
                         }
                     } else {
                         Column(
@@ -195,36 +257,54 @@ fun TvHostScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                PlayerScoreCard(
-                                    player = state.p1,
-                                    isWinner = state.winner == MatchWinner.P1,
-                                    compact = true,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                PlayerScoreCard(
-                                    player = state.p2,
-                                    isWinner = state.winner == MatchWinner.P2,
-                                    compact = true,
-                                    modifier = Modifier.weight(1f)
-                                )
+                            if (state.gameMode.isSoloCountdown) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    SoloScoreLeftCard(
+                                        solo = state.soloState,
+                                        isBust = state.isBustBanner,
+                                        compact = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    SoloRoundRightCard(
+                                        solo = state.soloState,
+                                        isLocalStandalone = state.isLocalSoloActive,
+                                        bannerText = state.lastBannerText,
+                                        isBust = state.isBustBanner,
+                                        onFireLocal = viewModel::fireTvStandaloneShot,
+                                        compact = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    PlayerScoreCard(
+                                        player = state.p1,
+                                        isWinner = state.winner == MatchWinner.P1,
+                                        compact = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    PlayerScoreCard(
+                                        player = state.p2,
+                                        isWinner = state.winner == MatchWinner.P2,
+                                        compact = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
-                            Box(
+                            TvTargetCenterPane(
+                                state = state,
+                                onFlightImpact = viewModel::onFlightImpact,
+                                onTapShot = viewModel::fireTvTapShot,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                DartTargetCanvas(
-                                    landedHits = state.landedHits,
-                                    activeFlight = state.activeFlight,
-                                    onFlightImpact = viewModel::onFlightImpact,
-                                    modifier = Modifier.fillMaxHeight(0.95f)
-                                )
-                            }
+                                    .fillMaxWidth()
+                            )
                         }
                     }
                 }
@@ -238,7 +318,9 @@ fun TvHostScreen(
             ) {
                 TvLobbyOverlay(
                     state = state,
+                    onSelectGameMode = viewModel::selectGameMode,
                     onStartMatch = viewModel::startMatch,
+                    onStartSoloStandalone = { viewModel.startSoloStandalone(state.gameMode) },
                     onSwitchMode = {
                         viewModel.exitHostSession()
                         onSwitchMode()
@@ -246,7 +328,7 @@ fun TvHostScreen(
                 )
             }
 
-            // Match Settlement Overlay
+            // Settlement Overlay
             AnimatedVisibility(
                 visible = state.phase == MatchPhase.GAME_OVER && state.winner != null,
                 enter = fadeIn() + scaleIn(initialScale = 0.92f),
@@ -255,14 +337,81 @@ fun TvHostScreen(
                 val winner = state.winner
                 if (winner != null) {
                     TvSettlementOverlay(
+                        state = state,
                         winner = winner,
-                        p1 = state.p1,
-                        p2 = state.p2,
                         onRestart = { viewModel.restartMatch("HOST") },
                         onExit = {
                             viewModel.exitHostSession()
                             onSwitchMode()
                         }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvTargetCenterPane(
+    state: TvHostUiState,
+    onFlightImpact: (com.cosninja.darts.model.DartHit) -> Unit,
+    onTapShot: (Float, Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var boardBoxSize by remember { mutableStateOf(IntSize(1, 1)) }
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight(0.95f)
+                .onSizeChanged { boardBoxSize = it }
+                .pointerInput(state.isLocalSoloActive, state.phase) {
+                    if (!state.isLocalSoloActive || state.phase != MatchPhase.PLAYING) return@pointerInput
+                    detectTapGestures { offset ->
+                        val side = boardBoxSize.width.coerceAtMost(boardBoxSize.height).coerceAtLeast(1)
+                        val ox = (boardBoxSize.width - side) / 2f
+                        val oy = (boardBoxSize.height - side) / 2f
+                        val nx = ((offset.x - ox) / side).coerceIn(0f, 1f)
+                        val ny = ((offset.y - oy) / side).coerceIn(0f, 1f)
+                        onTapShot(nx, ny)
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            DartTargetCanvas(
+                landedHits = state.landedHits,
+                activeFlight = state.activeFlight,
+                onFlightImpact = onFlightImpact,
+                modifier = Modifier.fillMaxHeight()
+            )
+
+            // Crosshair overlay when playing standalone on TV
+            if (state.isLocalSoloActive && state.phase == MatchPhase.PLAYING) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val side = size.minDimension
+                    val ox = (size.width - side) / 2f
+                    val oy = (size.height - side) / 2f
+                    val cx = ox + state.tvAimX * side
+                    val cy = oy + state.tvAimY * side
+                    drawCircle(
+                        color = GoldAccent,
+                        radius = side * 0.035f,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 3.5f)
+                    )
+                    drawLine(
+                        color = GoldAccent,
+                        start = Offset(cx - side * 0.05f, cy),
+                        end = Offset(cx + side * 0.05f, cy),
+                        strokeWidth = 2.5f
+                    )
+                    drawLine(
+                        color = GoldAccent,
+                        start = Offset(cx, cy - side * 0.05f),
+                        end = Offset(cx, cy + side * 0.05f),
+                        strokeWidth = 2.5f
                     )
                 }
             }
@@ -280,22 +429,28 @@ private fun TvHostTopBar(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
+            AdaptiveText(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
-                color = TextPrimary
+                color = TextPrimary,
+                minFontSize = 14.sp,
+                modifier = Modifier.widthIn(max = 260.dp)
             )
-            // Connection & NSD pill
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = DojoSurfaceHigh,
-                border = BorderStroke(1.dp, if (state.serverRunning) JadeReady.copy(alpha = 0.6f) else DojoBorder)
+                border = BorderStroke(
+                    1.dp,
+                    if (state.serverRunning) JadeReady.copy(alpha = 0.6f) else DojoBorder
+                ),
+                modifier = Modifier.weight(1f, fill = false)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -308,18 +463,18 @@ private fun TvHostTopBar(
                         tint = if (state.serverRunning) JadeReady else TextSecondary,
                         modifier = Modifier.size(16.dp)
                     )
-                    Text(
+                    AdaptiveText(
                         text = if (state.port != null) {
                             "${state.localIp}:${state.port} · ${GameRules.NSD_SERVICE_TYPE_DISPLAY}"
                         } else {
                             stringResource(R.string.tv_server_starting)
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        minFontSize = 10.sp
                     )
                 }
             }
-            // Keep screen on badge
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = DojoSurfaceHigh
@@ -335,72 +490,231 @@ private fun TvHostTopBar(
                         tint = GoldAccent,
                         modifier = Modifier.size(14.dp)
                     )
-                    Text(
+                    AdaptiveText(
                         text = stringResource(R.string.tv_keep_screen_on_badge),
                         style = MaterialTheme.typography.labelMedium,
-                        color = GoldSoft
+                        color = GoldSoft,
+                        minFontSize = 10.sp
                     )
                 }
             }
         }
 
-        // Live event status text & TV focusable controls
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            state.lastBannerText?.let { banner ->
-                if (state.phase == MatchPhase.PLAYING) {
-                    Text(
-                        text = banner,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = GoldSoft,
-                        modifier = Modifier.padding(end = 6.dp)
-                    )
-                }
-            }
-
-            TvOutlinedButton(
+            TvAutoOutlinedButton(
+                text = if (state.isMuted) {
+                    stringResource(R.string.tv_audio_muted)
+                } else {
+                    stringResource(R.string.tv_audio_on)
+                },
                 onClick = onToggleMute,
+                icon = if (state.isMuted) {
+                    Icons.AutoMirrored.Filled.VolumeOff
+                } else {
+                    Icons.AutoMirrored.Filled.VolumeUp
+                },
+                height = 48.dp,
                 modifier = Modifier.testTag("tv_mute_button")
-            ) {
-                Icon(
-                    imageVector = if (state.isMuted) {
-                        Icons.AutoMirrored.Filled.VolumeOff
-                    } else {
-                        Icons.AutoMirrored.Filled.VolumeUp
-                    },
-                    contentDescription = stringResource(R.string.tv_action_mute),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            )
 
             if (state.phase == MatchPhase.PLAYING) {
-                TvOutlinedButton(
+                TvAutoOutlinedButton(
+                    text = stringResource(R.string.tv_action_restart),
                     onClick = onRestart,
+                    icon = Icons.Default.Refresh,
+                    height = 48.dp,
                     modifier = Modifier.testTag("tv_toolbar_restart_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.tv_action_restart))
+                )
+            }
+
+            TvAutoOutlinedButton(
+                text = stringResource(R.string.action_switch_mode),
+                onClick = onSwitchMode,
+                icon = Icons.Default.SwapHoriz,
+                height = 48.dp,
+                modifier = Modifier.testTag("tv_switch_mode_button")
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoloScoreLeftCard(
+    solo: SoloCountdownState,
+    isBust: Boolean,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = DojoSurface.copy(alpha = 0.92f),
+        border = BorderStroke(if (isBust) 2.5.dp else 1.5.dp, if (isBust) CrimsonBright else GoldAccent)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(if (compact) 12.dp else 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ShurikenIcon(player = PlayerSlot.P1, size = if (compact) 24.dp else 34.dp)
+                AdaptiveText(
+                    text = stringResource(R.string.solo_challenge_header_fmt, solo.startingScore),
+                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    color = GoldSoft
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AdaptiveText(
+                    text = stringResource(R.string.solo_remaining_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextSecondary
+                )
+                AdaptiveText(
+                    text = solo.remainingScore.toString(),
+                    style = if (compact) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayLarge,
+                    color = if (isBust) CrimsonBright else GoldAccent,
+                    minFontSize = 24.sp
+                )
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                AdaptiveText(
+                    text = stringResource(R.string.solo_round_start_value_fmt, solo.roundStartScore),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextPrimary
+                )
+                AdaptiveText(
+                    text = stringResource(R.string.solo_bust_count_value_fmt, solo.bustCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (solo.bustCount > 0) CrimsonBright else TextSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SoloRoundRightCard(
+    solo: SoloCountdownState,
+    isLocalStandalone: Boolean,
+    bannerText: UiText?,
+    isBust: Boolean,
+    onFireLocal: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = DojoSurface.copy(alpha = 0.92f),
+        border = BorderStroke(1.5.dp, P1Accent.copy(alpha = 0.65f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(if (compact) 12.dp else 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AdaptiveText(
+                    text = stringResource(R.string.solo_round_number_fmt, solo.roundNumber),
+                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
+                    color = P1Accent
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                DartCountPips(
+                    player = PlayerSlot.P1,
+                    shotsFired = solo.dartInRound,
+                    totalDarts = solo.dartsPerRound,
+                    pipSize = if (compact) 16.dp else 24.dp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                AdaptiveText(
+                    text = stringResource(R.string.solo_round_darts_fmt, solo.dartInRound, solo.dartsPerRound),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextSecondary
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                AdaptiveText(
+                    text = stringResource(R.string.solo_total_darts_value_fmt, solo.totalDartsThrown),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary
+                )
+                val badge = when (solo.lastOutcome) {
+                    SoloShotOutcome.BUST -> stringResource(R.string.solo_bust_badge)
+                    SoloShotOutcome.CHECKOUT -> stringResource(R.string.solo_checkout_title)
+                    else -> solo.lastPoints?.let {
+                        if (it > 0) stringResource(R.string.solo_deduct_points_fmt, it) else stringResource(R.string.solo_miss_zero)
+                    }
+                }
+                if (badge != null) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (isBust) CrimsonBright.copy(alpha = 0.25f) else DojoSurfaceHigh
+                    ) {
+                        AdaptiveText(
+                            text = badge,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isBust) Color(0xFFFFB4AB) else GoldSoft,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
                 }
             }
 
-            TvOutlinedButton(
-                onClick = onSwitchMode,
-                modifier = Modifier.testTag("tv_switch_mode_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.SwapHoriz,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+            if (isLocalStandalone) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    TvAutoButton(
+                        text = stringResource(R.string.solo_action_throw_dart),
+                        onClick = onFireLocal,
+                        icon = Icons.Default.GpsFixed,
+                        height = 48.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tv_solo_fire_button")
+                    )
+                    if (!compact) {
+                        AdaptiveText(
+                            text = stringResource(R.string.solo_tv_aim_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextSecondary,
+                            maxLines = 2,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else if (!compact && bannerText != null) {
+                AdaptiveText(
+                    text = bannerText.asString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextSecondary,
+                    maxLines = 2,
+                    textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.action_switch_mode))
             }
         }
     }
@@ -439,10 +753,10 @@ private fun PlayerScoreCard(
             ) {
                 ShurikenIcon(
                     player = player.slot,
-                    size = if (compact) 26.dp else 38.dp
+                    size = if (compact) 26.dp else 36.dp
                 )
-                Column {
-                    Text(
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    AdaptiveText(
                         text = if (player.slot == PlayerSlot.P1) {
                             stringResource(R.string.player_p1_label)
                         } else {
@@ -451,7 +765,7 @@ private fun PlayerScoreCard(
                         style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                         color = accent
                     )
-                    Text(
+                    AdaptiveText(
                         text = if (player.joined) {
                             player.name.ifBlank { stringResource(R.string.tv_player_ready) }
                         } else {
@@ -463,22 +777,19 @@ private fun PlayerScoreCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(if (compact) 6.dp else 16.dp))
-
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
+                AdaptiveText(
                     text = player.score.toString(),
                     style = if (compact) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayLarge,
-                    color = if (isWinner) GoldAccent else TextPrimary
+                    color = if (isWinner) GoldAccent else TextPrimary,
+                    minFontSize = 24.sp
                 )
-                Text(
+                AdaptiveText(
                     text = stringResource(R.string.tv_score_unit),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
                 )
             }
-
-            Spacer(modifier = Modifier.height(if (compact) 6.dp else 16.dp))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 DartCountPips(
@@ -487,8 +798,12 @@ private fun PlayerScoreCard(
                     pipSize = if (compact) 16.dp else 22.dp
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "已射 ${player.shotsFired} / ${GameRules.DARTS_PER_PLAYER} 鏢",
+                AdaptiveText(
+                    text = stringResource(
+                        R.string.tv_shots_progress_fmt,
+                        player.shotsFired,
+                        GameRules.DARTS_PER_PLAYER
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                     color = TextSecondary
                 )
@@ -496,14 +811,14 @@ private fun PlayerScoreCard(
                     Spacer(modifier = Modifier.height(6.dp))
                     val badgeText = when {
                         pts >= 10 -> "+10 ${stringResource(R.string.tv_bullseye_label)}"
-                        pts > 0 -> "+$pts 分"
+                        pts > 0 -> stringResource(R.string.tv_plus_points_fmt, pts)
                         else -> stringResource(R.string.tv_miss_label)
                     }
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = if (pts >= 10) GoldAccent.copy(alpha = 0.2f) else DojoSurfaceHigh
                     ) {
-                        Text(
+                        AdaptiveText(
                             text = badgeText,
                             style = MaterialTheme.typography.labelMedium,
                             color = if (pts >= 10) GoldAccent else TextPrimary,
@@ -519,47 +834,90 @@ private fun PlayerScoreCard(
 @Composable
 private fun TvLobbyOverlay(
     state: TvHostUiState,
+    onSelectGameMode: (GameMode) -> Unit,
     onStartMatch: () -> Unit,
+    onStartSoloStandalone: () -> Unit,
     onSwitchMode: () -> Unit
 ) {
     val startFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(state.canStartMatch) {
+    LaunchedEffect(state.canStartMatch, state.gameMode) {
         runCatching { startFocusRequester.requestFocus() }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianDeep.copy(alpha = 0.78f)),
+            .background(ObsidianDeep.copy(alpha = 0.80f)),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 680.dp)
-                .fillMaxWidth(0.92f),
+                .widthIn(max = 720.dp)
+                .fillMaxWidth(0.94f),
             shape = RoundedCornerShape(28.dp),
             color = DojoSurface,
             border = BorderStroke(1.5.dp, DojoBorder)
         ) {
             Column(
-                modifier = Modifier.padding(28.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
+                AdaptiveText(
                     text = stringResource(R.string.tv_lobby_title),
                     style = MaterialTheme.typography.headlineLarge,
                     color = TextPrimary
                 )
 
-                Text(
-                    text = stringResource(R.string.rules_summary),
+                // Rule Mode Selector: Versus 2P / Solo 301 / Solo 501 (uniform height buttons)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    TvAutoOutlinedButton(
+                        text = stringResource(R.string.game_mode_versus_2p),
+                        onClick = { onSelectGameMode(GameMode.VERSUS_2P) },
+                        selected = state.gameMode == GameMode.VERSUS_2P,
+                        height = 48.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("tv_mode_versus_2p_button")
+                    )
+                    TvAutoOutlinedButton(
+                        text = stringResource(R.string.game_mode_solo_301),
+                        onClick = { onSelectGameMode(GameMode.SOLO_301) },
+                        selected = state.gameMode == GameMode.SOLO_301,
+                        height = 48.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("tv_mode_solo_301_button")
+                    )
+                    TvAutoOutlinedButton(
+                        text = stringResource(R.string.game_mode_solo_501),
+                        onClick = { onSelectGameMode(GameMode.SOLO_501) },
+                        selected = state.gameMode == GameMode.SOLO_501,
+                        height = 48.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("tv_mode_solo_501_button")
+                    )
+                }
+
+                AdaptiveText(
+                    text = if (state.gameMode.isSoloCountdown) {
+                        stringResource(R.string.solo_rules_summary)
+                    } else {
+                        stringResource(R.string.rules_summary)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
+                    maxLines = 2,
                     textAlign = TextAlign.Center
                 )
 
-                // Host IP + NSD Info Card
+                // Host IP + NSD Card
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = DojoSurfaceHigh,
@@ -567,10 +925,11 @@ private fun TvLobbyOverlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
+                        AdaptiveText(
                             text = if (state.nsdServiceName != null) {
                                 "${stringResource(R.string.tv_nsd_broadcasting)} · ${state.nsdServiceName}"
                             } else {
@@ -579,76 +938,89 @@ private fun TvLobbyOverlay(
                             style = MaterialTheme.typography.labelLarge,
                             color = JadeReady
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "IP：${state.localIp}    Port：${state.port ?: GameRules.DEFAULT_PORT}",
+                        AdaptiveText(
+                            text = stringResource(
+                                R.string.tv_ip_port_fmt,
+                                state.localIp,
+                                state.port ?: GameRules.DEFAULT_PORT
+                            ),
                             style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary
                         )
                     }
                 }
 
-                // 2-Player Slots Status
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
+                // Player Slots
+                if (state.gameMode.isSoloCountdown) {
                     LobbySlotTile(
                         player = state.p1,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    LobbySlotTile(
-                        player = state.p2,
-                        modifier = Modifier.weight(1f)
+                    AdaptiveText(
+                        text = stringResource(R.string.solo_phone_waiting_p1),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = GoldSoft,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center
                     )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        LobbySlotTile(player = state.p1, modifier = Modifier.weight(1f))
+                        LobbySlotTile(player = state.p2, modifier = Modifier.weight(1f))
+                    }
                 }
 
-                // Remote-focusable Start & Switch Buttons (Compose for TV)
+                // Action Row (uniform equal-height TV buttons)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TvButton(
+                    val primaryText = when {
+                        state.gameMode.isSoloCountdown && state.canStartMatch ->
+                            stringResource(R.string.tv_action_start_solo)
+                        state.gameMode.isSoloCountdown ->
+                            stringResource(R.string.tv_action_start_waiting_p1)
+                        state.canStartMatch ->
+                            stringResource(R.string.tv_action_start_match)
+                        else ->
+                            stringResource(R.string.tv_action_start_waiting_hint)
+                    }
+
+                    TvAutoButton(
+                        text = primaryText,
                         onClick = onStartMatch,
                         enabled = state.canStartMatch,
-                        colors = TvButtonDefaults.colors(
-                            containerColor = CrimsonPrimary,
-                            contentColor = TextPrimary,
-                            focusedContainerColor = CrimsonBright,
-                            focusedContentColor = TextPrimary
-                        ),
-                        border = TvButtonDefaults.border(
-                            focusedBorder = Border(
-                                border = BorderStroke(2.5.dp, GoldAccent),
-                                shape = RoundedCornerShape(999.dp)
-                            )
-                        ),
+                        icon = Icons.Default.PlayArrow,
                         modifier = Modifier
+                            .weight(1f)
                             .focusRequester(startFocusRequester)
                             .testTag("tv_start_match_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (state.canStartMatch) {
-                                stringResource(R.string.tv_action_start_match)
-                            } else {
-                                stringResource(R.string.tv_action_start_waiting_hint)
-                            },
-                            fontWeight = FontWeight.Bold
+                    )
+
+                    if (state.gameMode.isSoloCountdown) {
+                        TvAutoButton(
+                            text = stringResource(R.string.solo_action_standalone_tv),
+                            onClick = onStartSoloStandalone,
+                            icon = Icons.Default.Tv,
+                            containerColor = DojoSurfaceHigh,
+                            focusedContainerColor = CrimsonBright,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("tv_start_solo_standalone_button")
                         )
                     }
 
-                    TvOutlinedButton(
+                    TvAutoOutlinedButton(
+                        text = stringResource(R.string.action_switch_mode),
                         onClick = onSwitchMode,
-                        modifier = Modifier.testTag("tv_lobby_switch_mode_button")
-                    ) {
-                        Text(text = stringResource(R.string.action_switch_mode))
-                    }
+                        modifier = Modifier
+                            .weight(0.8f)
+                            .testTag("tv_lobby_switch_mode_button")
+                    )
                 }
             }
         }
@@ -676,9 +1048,9 @@ private fun LobbySlotTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ShurikenIcon(player = player.slot, size = 34.dp)
-            Column {
-                Text(
+            ShurikenIcon(player = player.slot, size = 32.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                AdaptiveText(
                     text = if (player.slot == PlayerSlot.P1) {
                         stringResource(R.string.player_p1_label)
                     } else {
@@ -687,7 +1059,7 @@ private fun LobbySlotTile(
                     style = MaterialTheme.typography.titleMedium,
                     color = accent
                 )
-                Text(
+                AdaptiveText(
                     text = if (player.joined) {
                         "${player.name} · ${stringResource(R.string.tv_player_ready)}"
                     } else {
@@ -703,9 +1075,8 @@ private fun LobbySlotTile(
 
 @Composable
 private fun TvSettlementOverlay(
+    state: TvHostUiState,
     winner: MatchWinner,
-    p1: PlayerState,
-    p2: PlayerState,
     onRestart: () -> Unit,
     onExit: () -> Unit
 ) {
@@ -714,10 +1085,15 @@ private fun TvSettlementOverlay(
         runCatching { restartFocusRequester.requestFocus() }
     }
 
-    val titleText = when (winner) {
-        MatchWinner.P1 -> stringResource(R.string.tv_result_p1_wins)
-        MatchWinner.P2 -> stringResource(R.string.tv_result_p2_wins)
-        MatchWinner.DRAW -> stringResource(R.string.tv_result_draw)
+    val isSolo = state.gameMode.isSoloCountdown
+    val titleText = if (isSolo) {
+        stringResource(R.string.solo_checkout_title)
+    } else {
+        when (winner) {
+            MatchWinner.P1 -> stringResource(R.string.tv_result_p1_wins)
+            MatchWinner.P2 -> stringResource(R.string.tv_result_p2_wins)
+            MatchWinner.DRAW -> stringResource(R.string.tv_result_draw)
+        }
     }
 
     Box(
@@ -728,14 +1104,14 @@ private fun TvSettlementOverlay(
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 560.dp)
-                .fillMaxWidth(0.9f),
+                .widthIn(max = 600.dp)
+                .fillMaxWidth(0.92f),
             shape = RoundedCornerShape(28.dp),
             color = DojoSurface,
             border = BorderStroke(2.dp, GoldAccent)
         ) {
             Column(
-                modifier = Modifier.padding(30.dp),
+                modifier = Modifier.padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
@@ -754,79 +1130,92 @@ private fun TvSettlementOverlay(
                     )
                 }
 
-                Text(
+                AdaptiveText(
                     text = titleText,
                     style = MaterialTheme.typography.displayMedium,
-                    color = if (winner == MatchWinner.DRAW) GoldSoft else GoldAccent,
+                    color = if (winner == MatchWinner.DRAW && !isSolo) GoldSoft else GoldAccent,
                     textAlign = TextAlign.Center
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    SettlementScorePill(
-                        label = stringResource(R.string.player_p1_label),
-                        score = p1.score,
-                        highlight = winner == MatchWinner.P1,
-                        accent = P1Accent,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SettlementScorePill(
-                        label = stringResource(R.string.player_p2_label),
-                        score = p2.score,
-                        highlight = winner == MatchWinner.P2,
-                        accent = P2Accent,
-                        modifier = Modifier.weight(1f)
-                    )
+                if (isSolo) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SettlementScorePill(
+                            label = stringResource(R.string.solo_starting_score_label),
+                            valueText = "${state.soloState.startingScore}",
+                            highlight = true,
+                            accent = GoldSoft,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SettlementScorePill(
+                            label = stringResource(R.string.solo_total_rounds_label),
+                            valueText = "${state.soloState.roundNumber}",
+                            highlight = false,
+                            accent = P1Accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SettlementScorePill(
+                            label = stringResource(R.string.solo_total_darts_label),
+                            valueText = "${state.soloState.totalDartsThrown}",
+                            highlight = false,
+                            accent = JadeReady,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SettlementScorePill(
+                            label = stringResource(R.string.solo_bust_count_label),
+                            valueText = "${state.soloState.bustCount}",
+                            highlight = false,
+                            accent = CrimsonBright,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        SettlementScorePill(
+                            label = stringResource(R.string.player_p1_label),
+                            valueText = stringResource(R.string.tv_score_value_fmt, state.p1.score),
+                            highlight = winner == MatchWinner.P1,
+                            accent = P1Accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SettlementScorePill(
+                            label = stringResource(R.string.player_p2_label),
+                            valueText = stringResource(R.string.tv_score_value_fmt, state.p2.score),
+                            highlight = winner == MatchWinner.P2,
+                            accent = P2Accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TvButton(
+                    TvAutoButton(
+                        text = stringResource(R.string.tv_action_restart),
                         onClick = onRestart,
-                        colors = TvButtonDefaults.colors(
-                            containerColor = CrimsonPrimary,
-                            contentColor = TextPrimary,
-                            focusedContainerColor = CrimsonBright,
-                            focusedContentColor = TextPrimary
-                        ),
-                        border = TvButtonDefaults.border(
-                            focusedBorder = Border(
-                                border = BorderStroke(2.5.dp, GoldAccent),
-                                shape = RoundedCornerShape(999.dp)
-                            )
-                        ),
+                        icon = Icons.Default.Refresh,
                         modifier = Modifier
+                            .weight(1f)
                             .focusRequester(restartFocusRequester)
                             .testTag("tv_restart_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.tv_action_restart),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    )
 
-                    TvOutlinedButton(
+                    TvAutoOutlinedButton(
+                        text = stringResource(R.string.tv_action_exit),
                         onClick = onExit,
-                        modifier = Modifier.testTag("tv_exit_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = stringResource(R.string.tv_action_exit))
-                    }
+                        icon = Icons.AutoMirrored.Filled.ExitToApp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("tv_exit_button")
+                    )
                 }
             }
         }
@@ -836,7 +1225,7 @@ private fun TvSettlementOverlay(
 @Composable
 private fun SettlementScorePill(
     label: String,
-    score: Int,
+    valueText: String,
     highlight: Boolean,
     accent: Color,
     modifier: Modifier = Modifier
@@ -848,15 +1237,20 @@ private fun SettlementScorePill(
         border = BorderStroke(if (highlight) 2.dp else 1.dp, if (highlight) GoldAccent else DojoBorder)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 14.dp, horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.padding(vertical = 14.dp, horizontal = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(text = label, style = MaterialTheme.typography.titleMedium, color = accent)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "$score 分",
-                style = MaterialTheme.typography.headlineLarge,
-                color = if (highlight) GoldAccent else TextPrimary
+            AdaptiveText(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = accent
+            )
+            AdaptiveText(
+                text = valueText,
+                style = MaterialTheme.typography.headlineMedium,
+                color = if (highlight) GoldAccent else TextPrimary,
+                minFontSize = 18.sp
             )
         }
     }

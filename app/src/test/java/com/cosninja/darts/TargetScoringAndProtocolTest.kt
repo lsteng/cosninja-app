@@ -134,7 +134,58 @@ class TargetScoringAndProtocolTest {
                 p2Shots = 6
             ),
             GameMessage.Restart(requestedBy = "P1"),
-            GameMessage.Exit(requestedBy = "HOST", reason = "session_ended")
+            GameMessage.Exit(requestedBy = "HOST", reason = "session_ended"),
+            GameMessage.Started(
+                dartsPerPlayer = 6,
+                p1Name = "黑影",
+                p2Name = "",
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_301,
+                startingScore = 301,
+                dartsPerRound = 3
+            ),
+            GameMessage.ScoreSync(
+                p1Score = 273,
+                p2Score = 0,
+                p1Shots = 3,
+                p2Shots = 0,
+                dartsPerPlayer = 6,
+                phase = MatchPhase.PLAYING,
+                p1Joined = true,
+                p2Joined = false,
+                p1Name = "黑影",
+                p2Name = "",
+                lastPlayer = PlayerSlot.P1,
+                lastPoints = 10,
+                lastX = 0.5f,
+                lastY = 0.5f,
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_301,
+                startingScore = 301,
+                remainingScore = 273,
+                roundStartScore = 273,
+                roundNumber = 2,
+                dartInRound = 0,
+                dartsPerRound = 3,
+                totalDartsThrown = 3,
+                bustCount = 1,
+                lastBust = true,
+                lastCheckout = false
+            ),
+            GameMessage.GameOver(
+                winner = MatchWinner.P1,
+                p1Score = 0,
+                p2Score = 0,
+                p1Shots = 35,
+                p2Shots = 0,
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_501,
+                startingScore = 501,
+                totalRounds = 12,
+                totalDartsThrown = 35,
+                bustCount = 2
+            ),
+            GameMessage.Restart(
+                requestedBy = "HOST",
+                gameMode = com.cosninja.darts.model.GameMode.SOLO_501
+            )
         )
 
         messages.forEach { original ->
@@ -151,7 +202,10 @@ class TargetScoringAndProtocolTest {
         assertNotNull(port)
         try {
             runBlocking {
-                val connectedDeferred = async(Dispatchers.IO) {
+                val connectedDeferred = async(
+                    context = Dispatchers.IO,
+                    start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED
+                ) {
                     withTimeout(5000) {
                         server.events.first { it is CosNinjaHostServer.ServerEvent.ClientConnected }
                     }

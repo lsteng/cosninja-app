@@ -1,66 +1,158 @@
 <resources>
-    <string name="app_name">CosNinja 飛鏢達人</string>
+    <string name="app_name">CosNinja Darts Master</string>
+
+    <!-- Language Switcher -->
+    <string name="language_label">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_zh_tw">繁體中文</string>
+    <string name="language_en">English</string>
 
     <!-- Mode Selection -->
-    <string name="mode_selector_subtitle">雙端體感忍者飛鏢對決</string>
-    <string name="mode_auto_hint_tv">已偵測為 Android TV，預設為電視主機模式</string>
-    <string name="mode_auto_hint_phone">已偵測為手持裝置，預設為手機控制器模式</string>
-    <string name="mode_tv_host_title">電視主機模式</string>
-    <string name="mode_tv_host_desc">顯示忍者靶面、開啟 NSD 廣播與伺服器，支援最多 2 名玩家同步對戰</string>
-    <string name="mode_phone_controller_title">手機控制器模式</string>
-    <string name="mode_phone_controller_desc">自動搜尋主機或輸入 IP，向上甩鏢結合加速度計瞄準射擊</string>
-    <string name="mode_default_badge">預設推薦</string>
-    <string name="action_switch_mode">切換模式</string>
+    <string name="mode_selector_subtitle">Dual-Screen Motion Ninja Darts</string>
+    <string name="mode_auto_hint_tv">Android TV detected — TV Host recommended</string>
+    <string name="mode_auto_hint_phone">Handheld device detected — Phone Controller recommended</string>
+    <string name="mode_tv_host_title">TV Host Mode</string>
+    <string name="mode_tv_host_desc">Target board, NSD &amp; LAN server for 2P Versus and 301/501 Solo</string>
+    <string name="mode_phone_controller_title">Phone Controller</string>
+    <string name="mode_phone_controller_desc">Auto-discover host or enter IP; swipe up with tilt aim to throw</string>
+    <string name="mode_solo_practice_title">Solo Practice (301 / 501)</string>
+    <string name="mode_solo_practice_desc">Play offline right away! 301 or 501 countdown with bust &amp; checkout</string>
+    <string name="mode_default_badge">Recommended</string>
+    <string name="action_switch_mode">Switch Mode</string>
+
+    <!-- Game Mode Labels -->
+    <string name="game_mode_versus_2p">2P Versus</string>
+    <string name="game_mode_solo_301">Solo 301</string>
+    <string name="game_mode_solo_501">Solo 501</string>
 
     <!-- Players & Rules -->
-    <string name="player_p1_label">P1 黑鏢</string>
-    <string name="player_p2_label">P2 紅鏢</string>
-    <string name="rules_summary">2 人對戰・每人 6 鏢・幾何分環 10/8/5/2/1/0・總分高者勝</string>
+    <string name="player_p1_label">P1 Black Dart</string>
+    <string name="player_p2_label">P2 Red Dart</string>
+    <string name="rules_summary">2P 6-Dart Battle · Solo 301/501 Countdown (Bust if &lt; 0 or = 1)</string>
+    <string name="solo_rules_summary">3 darts/round · Rings 10/8/5/2/1/0 · Exact 0 wins · Bust (&lt; 0 or = 1) reverts round</string>
+
+    <!-- Solo 301/501 -->
+    <string name="solo_remaining_label">Remaining</string>
+    <string name="solo_round_start_label">Round Start</string>
+    <string name="solo_starting_score_label">Start Score</string>
+    <string name="solo_starting_short_label">Start</string>
+    <string name="solo_bust_count_label">Busts</string>
+    <string name="solo_total_darts_label">Total Darts</string>
+    <string name="solo_total_rounds_label">Rounds</string>
+    <string name="solo_bust_banner">BUST! Reverted to round start</string>
+    <string name="solo_bust_badge">BUST!</string>
+    <string name="solo_checkout_title">Exact Zero! You Win!</string>
+    <string name="solo_checkout_subtitle">Precision countdown checkout complete</string>
+    <string name="solo_action_standalone_tv">Play Solo on TV</string>
+    <string name="solo_action_throw_dart">Throw Dart</string>
+    <string name="solo_tv_aim_hint">D-Pad to aim · OK or Tap target to throw</string>
+    <string name="solo_phone_practice_title">Solo 301 / 501 Practice</string>
+    <string name="solo_phone_waiting_p1">Only P1 is needed for Solo, or tap \"Play Solo on TV\" to start locally</string>
+    <string name="solo_challenge_header_fmt">Solo %1$d Challenge</string>
+    <string name="solo_challenge_full_fmt">Solo %1$d Countdown</string>
+    <string name="solo_remaining_header_fmt">Solo %1$d · Remaining</string>
+    <string name="solo_round_number_fmt">Round %1$d</string>
+    <string name="solo_round_start_value_fmt">Round Start: %1$d</string>
+    <string name="solo_bust_count_value_fmt">Busts: %1$d</string>
+    <string name="solo_total_darts_value_fmt">Total Darts: %1$d</string>
+    <string name="solo_round_darts_fmt">Round %1$d / %2$d Darts</string>
+    <string name="solo_round_and_start_fmt">Rd %1$d · Start %2$d</string>
+    <string name="solo_darts_and_busts_fmt">%1$d Darts · %2$d Busts</string>
+    <string name="solo_mode_finished_fmt">%1$d Mode Cleared</string>
+    <string name="solo_practice_initial_hint">Choose 301 or 501, then swipe up or tap the target</string>
+    <string name="solo_practice_started_fmt">Start %1$d pts! 3 darts per round</string>
+    <string name="solo_tap_or_fling_hint_fmt">Y=%1$s · Or tap target above to throw</string>
+    <string name="solo_deduct_points_fmt">-%1$d pts</string>
+    <string name="solo_miss_zero">Miss 0 pts</string>
+    <string name="solo_banner_started_fmt">Solo %1$d started! Hit exact 0 to win</string>
+    <string name="solo_banner_tv_standalone_fmt">TV Solo %1$d challenge started!</string>
+    <string name="solo_banner_checkout_fmt">Checkout! Finished in %1$d darts</string>
+    <string name="solo_banner_bust_fmt">BUST (-%1$d)! Reverted to %2$d pts</string>
+    <string name="solo_banner_bust_simple_fmt">BUST! Reverted to %1$d pts</string>
+    <string name="solo_banner_round_complete_fmt">Hit -%1$d pts · Round %2$d</string>
+    <string name="solo_banner_hit_fmt">Hit -%1$d pts</string>
 
     <!-- TV Host Mode -->
-    <string name="tv_lobby_title">等待忍者入場</string>
-    <string name="tv_nsd_broadcasting">NSD 廣播中 (_cosninja._tcp)</string>
-    <string name="tv_server_ready">伺服器就緒</string>
-    <string name="tv_server_starting">正在啟動伺服器…</string>
-    <string name="tv_waiting_slot">等待連線加入…</string>
-    <string name="tv_player_ready">已就緒</string>
-    <string name="tv_action_start_match">開始對戰</string>
-    <string name="tv_action_start_waiting_hint">需 2 位玩家加入後開始對戰</string>
-    <string name="tv_action_restart">再玩一局</string>
-    <string name="tv_action_exit">結束對戰</string>
-    <string name="tv_action_mute">靜音切換</string>
-    <string name="tv_result_draw">平局！</string>
-    <string name="tv_result_p1_wins">P1 黑鏢獲勝！</string>
-    <string name="tv_result_p2_wins">P2 紅鏢獲勝！</string>
-    <string name="tv_keep_screen_on_badge">螢幕常亮</string>
-    <string name="tv_score_unit">分</string>
-    <string name="tv_miss_label">脫靶</string>
-    <string name="tv_bullseye_label">正中紅心！</string>
+    <string name="tv_lobby_title">Waiting for Ninjas</string>
+    <string name="tv_nsd_broadcasting">NSD Broadcasting (_cosninja._tcp)</string>
+    <string name="tv_ip_port_fmt">IP: %1$s    Port: %2$d</string>
+    <string name="tv_server_ready">Server Ready</string>
+    <string name="tv_server_starting">Starting server…</string>
+    <string name="tv_waiting_slot">Waiting to join…</string>
+    <string name="tv_player_ready">Ready</string>
+    <string name="tv_action_start_match">Start Match</string>
+    <string name="tv_action_start_solo">Start Challenge</string>
+    <string name="tv_action_start_waiting_hint">Need 2 Players</string>
+    <string name="tv_action_start_waiting_p1">Waiting for P1</string>
+    <string name="tv_action_restart">Play Again</string>
+    <string name="tv_action_exit">End Match</string>
+    <string name="tv_action_mute">Toggle Audio</string>
+    <string name="tv_audio_muted">Muted</string>
+    <string name="tv_audio_on">Audio</string>
+    <string name="tv_result_draw">Draw!</string>
+    <string name="tv_result_p1_wins">P1 Black Dart Wins!</string>
+    <string name="tv_result_p2_wins">P2 Red Dart Wins!</string>
+    <string name="tv_keep_screen_on_badge">Screen On</string>
+    <string name="tv_score_unit">pts</string>
+    <string name="tv_score_value_fmt">%1$d pts</string>
+    <string name="tv_plus_points_fmt">+%1$d pts</string>
+    <string name="tv_shots_progress_fmt">Thrown %1$d / %2$d</string>
+    <string name="tv_miss_label">Miss</string>
+    <string name="tv_bullseye_label">Bullseye!</string>
+    <string name="tv_banner_versus_started_fmt">Match started! %1$d darts each</string>
+    <string name="tv_banner_new_match">New match started!</string>
+    <string name="tv_banner_waiting_players">Waiting for players</string>
+    <string name="tv_banner_player_joined_fmt">%1$s joined %2$s</string>
+    <string name="tv_banner_bullseye_fmt">%1$s Bullseye +10 pts!</string>
+    <string name="tv_banner_hit_fmt">%1$s Hit +%2$d pts</string>
+    <string name="tv_banner_miss_fmt">%1$s Miss 0 pts</string>
+    <string name="tv_banner_player_left_fmt">%1$s disconnected, waiting to rejoin</string>
 
     <!-- Phone Controller Mode -->
-    <string name="phone_title">忍者飛鏢控制器</string>
-    <string name="phone_nsd_scanning">正在搜尋區域網路主機 (_cosninja._tcp)…</string>
-    <string name="phone_nsd_empty">尚未發現主機，請確認與電視在同一個 Wi-Fi 網路，或手動輸入 IP</string>
-    <string name="phone_discovered_hosts">已發現的主機</string>
-    <string name="phone_manual_connect_title">手動輸入主機 IP（備援）</string>
-    <string name="phone_host_ip_label">主機 IP 位址</string>
-    <string name="phone_host_port_label">連接埠</string>
-    <string name="phone_action_connect">連線主機</string>
-    <string name="phone_action_rescan">重新搜尋</string>
-    <string name="phone_action_disconnect">中斷連線</string>
-    <string name="phone_choose_slot_title">選擇出戰席位</string>
-    <string name="phone_slot_taken">已被佔用</string>
-    <string name="phone_slot_available">點擊加入</string>
-    <string name="phone_waiting_host_start">已加入席位，等待電視主機開始對戰…</string>
-    <string name="phone_fling_instruction">向上快速滑動射出飛鏢</string>
-    <string name="phone_fling_subhint">左右位移控制左右落點・手機仰角 (加速度計 Y) 控制上下落點</string>
-    <string name="phone_shots_done">已完成 6 鏢，等待對手完成…</string>
-    <string name="phone_result_win">勝利！忍術制霸</string>
-    <string name="phone_result_lose">惜敗！再接再厲</string>
-    <string name="phone_result_draw">平局！勢均力敵</string>
-    <string name="phone_action_play_again">再玩一局</string>
-    <string name="phone_action_exit">結束</string>
-    <string name="phone_sensor_active">加速度計 Y 即時瞄準中</string>
-    <string name="phone_sensor_unavailable">無加速度計，改以觸控輔助上下瞄準</string>
-    <string name="phone_connection_error">連線失敗</string>
+    <string name="phone_title">Ninja Dart Controller</string>
+    <string name="phone_status_connected_fmt">Connected: %1$s (%2$s)</string>
+    <string name="phone_status_connecting_fmt">Connecting %1$s:%2$d…</string>
+    <string name="phone_status_disconnected">Not connected to TV host</string>
+    <string name="phone_nsd_scanning">Scanning LAN hosts (_cosninja._tcp)…</string>
+    <string name="phone_nsd_empty">No host found. Check same Wi-Fi network or enter IP manually</string>
+    <string name="phone_discovered_hosts">Discovered Hosts</string>
+    <string name="phone_manual_connect_title">Manual Host IP (Fallback)</string>
+    <string name="phone_host_ip_label">Host IP Address</string>
+    <string name="phone_host_port_label">Port</string>
+    <string name="phone_action_connect">Connect Host</string>
+    <string name="phone_action_connect_short">Connect</string>
+    <string name="phone_action_connecting">Connecting…</string>
+    <string name="phone_action_rescan">Rescan</string>
+    <string name="phone_action_disconnect">Disconnect</string>
+    <string name="phone_choose_slot_title">Choose Player Slot</string>
+    <string name="phone_slot_selected_fmt">Selected (%1$s)</string>
+    <string name="phone_slot_taken">Occupied</string>
+    <string name="phone_slot_available">Tap to Join</string>
+    <string name="phone_waiting_host_start">Joined slot — waiting for TV host to start…</string>
+    <string name="phone_fling_instruction">Swipe up fast to throw dart</string>
+    <string name="phone_fling_subhint">Horizontal swipe sets X · Phone tilt (Accel Y) sets Y</string>
+    <string name="phone_shots_done">All 6 darts thrown, waiting for opponent…</string>
+    <string name="phone_versus_score_fmt">You %1$d vs Opp %2$d</string>
+    <string name="phone_result_win">Victory! Ninja Master</string>
+    <string name="phone_result_lose">Defeat! Try Again</string>
+    <string name="phone_result_draw">Draw! Evenly Matched</string>
+    <string name="phone_action_play_again">Play Again</string>
+    <string name="phone_action_exit">Exit</string>
+    <string name="phone_sensor_active">Accelerometer Y live aim</string>
+    <string name="phone_sensor_unavailable">No accelerometer — touch vertical aim</string>
+    <string name="phone_connection_error">Connection Failed</string>
+    <string name="phone_feedback_dart_thrown">Dart thrown!</string>
+    <string name="phone_feedback_match_started">Match started! Swipe up to throw</string>
+    <string name="phone_feedback_bullseye">Bullseye +10 pts!</string>
+    <string name="phone_feedback_hit_fmt">Hit +%1$d pts</string>
+    <string name="phone_feedback_restarted">Starting new match</string>
+
+    <!-- Errors -->
+    <string name="error_empty_ip">Please enter the host IP address</string>
+    <string name="error_invalid_ip_port">Invalid IP address or port</string>
+    <string name="error_cannot_connect_host">Unable to connect to host</string>
+    <string name="error_slot_taken">This player slot is already occupied</string>
+    <string name="error_slot_taken_fmt">Slot %1$s is already occupied</string>
+    <string name="error_solo_p1_only">Solo mode only uses slot P1</string>
+    <string name="error_host_ended">Host ended the match</string>
 </resources>

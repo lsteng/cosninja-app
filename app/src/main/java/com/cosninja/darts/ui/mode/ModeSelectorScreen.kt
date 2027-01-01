@@ -25,12 +25,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,9 +52,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cosninja.darts.R
+import com.cosninja.darts.i18n.AppLanguage
 import com.cosninja.darts.model.AppMode
 import com.cosninja.darts.model.PlayerSlot
+import com.cosninja.darts.ui.components.AdaptiveText
 import com.cosninja.darts.ui.components.ShurikenIcon
 import com.cosninja.darts.ui.theme.CrimsonBright
 import com.cosninja.darts.ui.theme.CrimsonPrimary
@@ -66,17 +70,19 @@ import com.cosninja.darts.ui.theme.JadeReady
 import com.cosninja.darts.ui.theme.ObsidianBg
 import com.cosninja.darts.ui.theme.ObsidianDeep
 import com.cosninja.darts.ui.theme.P1Accent
-import com.cosninja.darts.ui.theme.P2Accent
 import com.cosninja.darts.ui.theme.TextPrimary
 import com.cosninja.darts.ui.theme.TextSecondary
 
 @Composable
 fun ModeSelectorScreen(
     detectedDefaultMode: AppMode,
+    selectedLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onSelectMode: (AppMode) -> Unit
 ) {
     val tvFocusRequester = remember { FocusRequester() }
     val phoneFocusRequester = remember { FocusRequester() }
+    val soloFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(detectedDefaultMode) {
         runCatching {
@@ -97,47 +103,57 @@ fun ModeSelectorScreen(
                 )
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 880.dp)
+                .widthIn(max = 980.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Ninja Dojo Emblem Header
+            // Language Switcher Bar (System / 繁體中文 / English)
+            LanguageSelectorBar(
+                selectedLanguage = selectedLanguage,
+                onSelectLanguage = onSelectLanguage
+            )
+
+            // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                ShurikenIcon(player = PlayerSlot.P1, size = 34.dp, rotationDegrees = -12f)
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
+                ShurikenIcon(player = PlayerSlot.P1, size = 32.dp, rotationDegrees = -12f)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f, fill = false)
+                ) {
+                    AdaptiveText(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.displayMedium,
                         color = TextPrimary,
+                        minFontSize = 18.sp,
                         textAlign = TextAlign.Center
                     )
-                    Text(
+                    AdaptiveText(
                         text = stringResource(R.string.mode_selector_subtitle),
                         style = MaterialTheme.typography.titleMedium,
                         color = GoldSoft,
+                        minFontSize = 12.sp,
                         textAlign = TextAlign.Center
                     )
                 }
-                ShurikenIcon(player = PlayerSlot.P2, size = 34.dp, rotationDegrees = 12f)
+                ShurikenIcon(player = PlayerSlot.P2, size = 32.dp, rotationDegrees = 12f)
             }
 
-            // Auto-detection status pill
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = DojoSurfaceHigh,
                 border = BorderStroke(1.dp, JadeReady.copy(alpha = 0.55f))
             ) {
-                Text(
+                AdaptiveText(
                     text = if (detectedDefaultMode == AppMode.TV_HOST) {
                         stringResource(R.string.mode_auto_hint_tv)
                     } else {
@@ -145,18 +161,19 @@ fun ModeSelectorScreen(
                     },
                     style = MaterialTheme.typography.labelLarge,
                     color = JadeReady,
+                    minFontSize = 10.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     textAlign = TextAlign.Center
                 )
             }
 
-            // Adaptive Dual-Mode Cards (side-by-side on TV/tablets, stacked on phones)
+            // Adaptive Dual-Mode + Solo Practice Cards
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val wideLayout = maxWidth >= 620.dp
+                val wideLayout = maxWidth >= 680.dp
                 if (wideLayout) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ModeOptionCard(
                             title = stringResource(R.string.mode_tv_host_title),
@@ -183,11 +200,24 @@ fun ModeSelectorScreen(
                                 .weight(1f)
                                 .testTag("mode_phone_controller_card")
                         )
+
+                        ModeOptionCard(
+                            title = stringResource(R.string.mode_solo_practice_title),
+                            description = stringResource(R.string.mode_solo_practice_desc),
+                            icon = Icons.Default.GpsFixed,
+                            accent = GoldAccent,
+                            isDefault = false,
+                            focusRequester = soloFocusRequester,
+                            onClick = { onSelectMode(AppMode.SOLO_PRACTICE) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("mode_solo_practice_card")
+                        )
                     }
                 } else {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         ModeOptionCard(
                             title = stringResource(R.string.mode_phone_controller_title),
@@ -200,6 +230,19 @@ fun ModeSelectorScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("mode_phone_controller_card")
+                        )
+
+                        ModeOptionCard(
+                            title = stringResource(R.string.mode_solo_practice_title),
+                            description = stringResource(R.string.mode_solo_practice_desc),
+                            icon = Icons.Default.GpsFixed,
+                            accent = GoldAccent,
+                            isDefault = false,
+                            focusRequester = soloFocusRequester,
+                            onClick = { onSelectMode(AppMode.SOLO_PRACTICE) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("mode_solo_practice_card")
                         )
 
                         ModeOptionCard(
@@ -218,12 +261,111 @@ fun ModeSelectorScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
-            Text(
+            AdaptiveText(
                 text = stringResource(R.string.rules_summary),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
+                maxLines = 2,
+                minFontSize = 11.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageSelectorBar(
+    selectedLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = DojoSurface,
+        border = BorderStroke(1.dp, DojoBorder),
+        modifier = Modifier.widthIn(max = 460.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Translate,
+                contentDescription = stringResource(R.string.language_label),
+                tint = GoldAccent,
+                modifier = Modifier.size(20.dp)
+            )
+            LanguageChipOption(
+                label = stringResource(R.string.language_system),
+                selected = selectedLanguage == AppLanguage.SYSTEM,
+                onClick = { onSelectLanguage(AppLanguage.SYSTEM) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("lang_option_system")
+            )
+            LanguageChipOption(
+                label = stringResource(R.string.language_zh_tw),
+                selected = selectedLanguage == AppLanguage.ZH_TW,
+                onClick = { onSelectLanguage(AppLanguage.ZH_TW) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("lang_option_zh_tw")
+            )
+            LanguageChipOption(
+                label = stringResource(R.string.language_en),
+                selected = selectedLanguage == AppLanguage.ENGLISH,
+                onClick = { onSelectLanguage(AppLanguage.ENGLISH) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("lang_option_en")
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageChipOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val borderColor = when {
+        isFocused -> GoldAccent
+        selected -> CrimsonBright
+        else -> DojoBorder
+    }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = when {
+            selected -> CrimsonPrimary.copy(alpha = 0.28f)
+            isFocused -> DojoSurfaceHigh
+            else -> Color.Transparent
+        },
+        border = BorderStroke(if (isFocused || selected) 1.5.dp else 1.dp, borderColor),
+        modifier = modifier
+            .height(48.dp)
+            .onFocusChanged { isFocused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AdaptiveText(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) GoldSoft else TextPrimary,
+                minFontSize = 11.sp,
                 textAlign = TextAlign.Center
             )
         }
@@ -251,19 +393,19 @@ private fun ModeOptionCard(
 
     Surface(
         modifier = modifier
-            .heightIn(min = 196.dp)
+            .heightIn(min = 180.dp)
             .focusRequester(focusRequester)
             .onFocusChanged { isFocused = it.isFocused }
             .focusable()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         color = if (isFocused) DojoSurfaceHigh else DojoSurface,
         border = BorderStroke(if (isFocused) 3.dp else 1.5.dp, borderColor),
         tonalElevation = if (isFocused) 8.dp else 2.dp
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -272,7 +414,7 @@ private fun ModeOptionCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(accent.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
@@ -281,7 +423,7 @@ private fun ModeOptionCard(
                         imageVector = icon,
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                 }
 
@@ -291,27 +433,31 @@ private fun ModeOptionCard(
                         color = CrimsonPrimary.copy(alpha = 0.24f),
                         border = BorderStroke(1.dp, GoldAccent)
                     ) {
-                        Text(
+                        AdaptiveText(
                             text = stringResource(R.string.mode_default_badge),
                             style = MaterialTheme.typography.labelMedium,
                             color = GoldSoft,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            minFontSize = 10.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
             }
 
-            Text(
+            AdaptiveText(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextPrimary
+                style = MaterialTheme.typography.titleLarge,
+                color = TextPrimary,
+                minFontSize = 14.sp
             )
 
-            Text(
+            AdaptiveText(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
+                color = TextSecondary,
+                maxLines = 3,
+                minFontSize = 11.sp
             )
         }
     }

@@ -4,8 +4,11 @@ import android.app.Application
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.cosninja.darts.R
 import com.cosninja.darts.audio.DartSoundEngine
+import com.cosninja.darts.i18n.UiText
 import com.cosninja.darts.model.DiscoveredHost
+import com.cosninja.darts.model.GameMode
 import com.cosninja.darts.model.GameRules
 import com.cosninja.darts.model.MatchPhase
 import com.cosninja.darts.model.MatchWinner
@@ -27,6 +30,16 @@ data class PhoneControllerUiState(
     val manualPort: String = GameRules.DEFAULT_PORT.toString(),
     val connectionState: CosNinjaClient.ConnectionState = CosNinjaClient.ConnectionState.Disconnected,
     val hostName: String = "CosNinja TV",
+    val gameMode: GameMode = GameMode.VERSUS_2P,
+    val startingScore: Int = 0,
+    val remainingScore: Int = 0,
+    val roundStartScore: Int = 0,
+    val roundNumber: Int = 1,
+    val dartInRound: Int = 0,
+    val dartsPerRound: Int = GameRules.SOLO_DARTS_PER_ROUND,
+    val totalDartsThrown: Int = 0,
+    val bustCount: Int = 0,
+    val lastBust: Boolean = false,
     val phase: MatchPhase = MatchPhase.LOBBY,
     val selectedSlot: PlayerSlot? = null,
     val p1Joined: Boolean = false,
@@ -39,8 +52,8 @@ data class PhoneControllerUiState(
     val p2Shots: Int = 0,
     val dartsPerPlayer: Int = GameRules.DARTS_PER_PLAYER,
     val winner: MatchWinner? = null,
-    val lastFeedback: String? = null,
-    val errorBanner: String? = null,
+    val lastFeedback: UiText? = null,
+    val errorBanner: UiText? = null,
     val sensorAvailable: Boolean = true,
     val rawAccelY: Float = 4.9f,
     val normalizedAimY: Float = 0.5f,
@@ -68,10 +81,15 @@ data class PhoneControllerUiState(
         }
 
     val canThrow: Boolean
-        get() = connectionState is CosNinjaClient.ConnectionState.Connected &&
-            phase == MatchPhase.PLAYING &&
-            selectedSlot != null &&
-            myShotsFired < dartsPerPlayer
+        get() {
+            if (connectionState !is CosNinjaClient.ConnectionState.Connected) return false
+            if (phase != MatchPhase.PLAYING || selectedSlot == null) return false
+            return if (gameMode.isSoloCountdown) {
+                selectedSlot == PlayerSlot.P1 && remainingScore > 0
+            } else {
+                myShotsFired < dartsPerPlayer
+            }
+        }
 }
 
 class PhoneControllerViewModel(application: Application) : AndroidViewModel(application) {
@@ -178,7 +196,7 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
         val ip = state.manualIp.trim()
         val port = state.manualPort.toIntOrNull() ?: GameRules.DEFAULT_PORT
         if (ip.isEmpty()) {
-            _uiState.update { it.copy(errorBanner = "請輸入主機 IP 位址") }
+            _uiState.update { it.copy(errorBanner = UiText.Resource(R.string.error_empty_ip)) }
             return
         }
         client.connect(ip, port)
@@ -195,16 +213,6 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
         )
     }
 
-    /**
-     * Converts an upward fling gesture + live accelerometer Y into a normalized `shot{x,y,speed}` message.
-     *
-     * @param deltaX Horizontal drag displacement in pixels (right = positive).
-     * @param deltaY Vertical drag displacement in pixels (up = negative).
-     * @param upwardVelocityPxPerSec Positive upward speed in pixels/sec.
-     * @param padWidthPx Launch pad width in pixels.
-     * @param padHeightPx Launch pad height in pixels.
-     * @return true if a valid shot was sent.
-     */
     fun submitFlingShot(
         deltaX: Float,
         deltaY: Float,
@@ -244,16 +252,16 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
             _uiState.update {
                 it.copy(
                     lastShotTriggerId = now,
-                    lastFeedback = "飛鏢已射出！"
+                    lastFeedback = UiText.Resource(R.string.phone_feedback_dart_thrown)
                 )
             }
         }
         return sent
     }
 
-    fun requestRestart() {
+    fun requestRestart(mode: GameMode? = null) {
         val by = _uiState.value.selectedSlot?.code ?: "CLIENT"
-        client.send(GameMessage.Restart(requestedBy = by))
+        client.send(GameMessage.Restart(requestedBy = by, gameMode = mode))
     }
 
     fun requestExitAndDisconnect() {
@@ -265,7 +273,8 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
                 selectedSlot = null,
                 phase = MatchPhase.LOBBY,
                 winner = null,
-                lastFeedback = null
+                lastFeedback = null,
+                lastBust = false
             )
         }
     }
@@ -276,7 +285,12 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
                 _uiState.update {
                     it.copy(
                         hostName = message.hostName,
-                        dartsPerPlayer = message.dartsPerPlayer
+                        dartsPerPlayer = message.dartsPerPlayer,
+                        gameMode = message.gameMode,
+                        startingScore = message.startingScore,
+                        remainingScore = message.startingScore,
+                        roundStartScore = message.startingScore,
+                        dartsPerRound = message.dartsPerRound
                     )
                 }
             }
@@ -285,13 +299,27 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
                 _uiState.update {
                     it.copy(
                         phase = MatchPhase.PLAYING,
+                        gameMode = message.gameMode,
+                        startingScore = message.startingScore,
+                        remainingScore = message.startingScore,
+                        roundStartScore = message.startingScore,
+                        roundNumber = 1,
+                        dartInRound = 0,
+                        dartsPerRound = message.dartsPerRound,
+                        totalDartsThrown = 0,
+                        bustCount = 0,
+                        lastBust = false,
                         dartsPerPlayer = message.dartsPerPlayer,
-                        p1Score = 0,
+                        p1Score = if (message.gameMode.isSoloCountdown) message.startingScore else 0,
                         p2Score = 0,
                         p1Shots = 0,
                         p2Shots = 0,
                         winner = null,
-                        lastFeedback = "對戰開始！向上滑射出飛鏢",
+                        lastFeedback = if (message.gameMode.isSoloCountdown) {
+                            UiText.Resource(R.string.solo_banner_started_fmt, message.startingScore)
+                        } else {
+                            UiText.Resource(R.string.phone_feedback_match_started)
+                        },
                         errorBanner = null
                     )
                 }
@@ -300,33 +328,60 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
             is GameMessage.PlayerJoined -> {
                 _uiState.update { state ->
                     val rejectedMine = !message.accepted && state.selectedSlot == message.slot
+                    val rejectError: UiText? = if (rejectedMine) {
+                        when (message.reason) {
+                            "slot_taken" -> UiText.Resource(R.string.error_slot_taken_fmt, message.slot.code)
+                            "solo_p1_only" -> UiText.Resource(R.string.error_solo_p1_only)
+                            null, "" -> UiText.Resource(R.string.error_slot_taken)
+                            else -> UiText.Dynamic(message.reason)
+                        }
+                    } else {
+                        null
+                    }
                     state.copy(
                         selectedSlot = if (rejectedMine) null else state.selectedSlot,
                         p1Joined = message.p1Joined,
                         p2Joined = message.p2Joined,
                         p1Name = message.p1Name,
                         p2Name = message.p2Name,
-                        errorBanner = if (rejectedMine) {
-                            message.reason ?: "該席位已被佔用"
-                        } else {
-                            null
-                        }
+                        errorBanner = rejectError
                     )
                 }
             }
 
             is GameMessage.ScoreSync -> {
                 _uiState.update { state ->
-                    val feedback = if (message.lastPlayer == state.selectedSlot && message.lastPoints != null) {
-                        when {
-                            message.lastPoints >= 10 -> "正中紅心 +10 分！"
-                            message.lastPoints > 0 -> "命中 +${message.lastPoints} 分"
-                            else -> "脫靶 0 分"
+                    val feedback: UiText? = when {
+                        message.gameMode.isSoloCountdown && message.lastCheckout ->
+                            UiText.Resource(R.string.solo_checkout_title)
+                        message.gameMode.isSoloCountdown && message.lastBust ->
+                            UiText.Resource(R.string.solo_banner_bust_simple_fmt, message.remainingScore)
+                        message.gameMode.isSoloCountdown && message.lastPoints != null ->
+                            if (message.lastPoints > 0) {
+                                UiText.Resource(R.string.solo_banner_hit_fmt, message.lastPoints)
+                            } else {
+                                UiText.Resource(R.string.solo_miss_zero)
+                            }
+                        message.lastPlayer == state.selectedSlot && message.lastPoints != null -> {
+                            when {
+                                message.lastPoints >= 10 -> UiText.Resource(R.string.phone_feedback_bullseye)
+                                message.lastPoints > 0 -> UiText.Resource(R.string.phone_feedback_hit_fmt, message.lastPoints)
+                                else -> UiText.Resource(R.string.solo_miss_zero)
+                            }
                         }
-                    } else {
-                        state.lastFeedback
+                        else -> state.lastFeedback
                     }
                     state.copy(
+                        gameMode = message.gameMode,
+                        startingScore = message.startingScore,
+                        remainingScore = message.remainingScore,
+                        roundStartScore = message.roundStartScore,
+                        roundNumber = message.roundNumber,
+                        dartInRound = message.dartInRound,
+                        dartsPerRound = message.dartsPerRound,
+                        totalDartsThrown = message.totalDartsThrown,
+                        bustCount = message.bustCount,
+                        lastBust = message.lastBust,
                         p1Score = message.p1Score,
                         p2Score = message.p2Score,
                         p1Shots = message.p1Shots,
@@ -347,6 +402,12 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
                     it.copy(
                         phase = MatchPhase.GAME_OVER,
                         winner = message.winner,
+                        gameMode = message.gameMode,
+                        startingScore = message.startingScore,
+                        remainingScore = if (message.gameMode.isSoloCountdown) 0 else it.remainingScore,
+                        roundNumber = if (message.totalRounds > 0) message.totalRounds else it.roundNumber,
+                        totalDartsThrown = if (message.totalDartsThrown > 0) message.totalDartsThrown else it.totalDartsThrown,
+                        bustCount = message.bustCount,
                         p1Score = message.p1Score,
                         p2Score = message.p2Score,
                         p1Shots = message.p1Shots,
@@ -356,14 +417,24 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
             }
 
             is GameMessage.Restart -> {
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    val nextMode = message.gameMode ?: state.gameMode
+                    state.copy(
+                        gameMode = nextMode,
+                        startingScore = nextMode.startingScore,
+                        remainingScore = nextMode.startingScore,
+                        roundStartScore = nextMode.startingScore,
+                        roundNumber = 1,
+                        dartInRound = 0,
+                        totalDartsThrown = 0,
+                        bustCount = 0,
+                        lastBust = false,
                         p1Score = 0,
                         p2Score = 0,
                         p1Shots = 0,
                         p2Shots = 0,
                         winner = null,
-                        lastFeedback = "重新開始新局"
+                        lastFeedback = UiText.Resource(R.string.phone_feedback_restarted)
                     )
                 }
             }
@@ -375,7 +446,7 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
                         selectedSlot = null,
                         phase = MatchPhase.LOBBY,
                         winner = null,
-                        errorBanner = "主機已結束對戰"
+                        errorBanner = UiText.Resource(R.string.error_host_ended)
                     )
                 }
             }
@@ -401,12 +472,6 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
         private const val MIN_SWIPE_UP_PX = 64f
         private const val MIN_UPWARD_VELOCITY_PX = 180f
 
-        /**
-         * Pure coordinate normalization helper:
-         * - x in [0, 1] determined by horizontal swipe displacement deltaX
-         * - y in [0, 1] determined by accelerometer Y-axis (with vertical touch fallback if sensor absent)
-         * - speed in [0.15, 1] determined by upward fling velocity
-         */
         fun computeNormalizedShot(
             deltaX: Float,
             deltaY: Float,
@@ -416,7 +481,6 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
             sensorAvailable: Boolean,
             accelerometerAimY: Float
         ): NormalizedShotParams? {
-            // Require upward motion (deltaY negative)
             if (-deltaY < MIN_SWIPE_UP_PX) return null
             if (upwardVelocityPxPerSec < MIN_UPWARD_VELOCITY_PX) return null
 
@@ -427,7 +491,6 @@ class PhoneControllerViewModel(application: Application) : AndroidViewModel(appl
             val normY = if (sensorAvailable) {
                 accelerometerAimY.coerceIn(0f, 1f)
             } else {
-                // Fallback when device lacks accelerometer: longer swipe aims higher
                 (0.85f + (deltaY / safeHeight) * 0.9f).coerceIn(0f, 1f)
             }
             val normSpeed = ((upwardVelocityPxPerSec - MIN_UPWARD_VELOCITY_PX) / 3000f)

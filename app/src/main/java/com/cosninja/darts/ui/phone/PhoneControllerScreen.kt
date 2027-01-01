@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -41,15 +40,12 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -77,20 +73,22 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cosninja.darts.R
 import com.cosninja.darts.model.DiscoveredHost
-import com.cosninja.darts.model.GameRules
 import com.cosninja.darts.model.MatchPhase
 import com.cosninja.darts.model.MatchWinner
 import com.cosninja.darts.model.PlayerSlot
 import com.cosninja.darts.network.CosNinjaClient
+import com.cosninja.darts.ui.components.AdaptiveText
+import com.cosninja.darts.ui.components.AutoButton
+import com.cosninja.darts.ui.components.AutoOutlinedButton
 import com.cosninja.darts.ui.components.DartCountPips
 import com.cosninja.darts.ui.components.ShurikenIcon
 import com.cosninja.darts.ui.components.drawNinjaShuriken
@@ -162,10 +160,11 @@ fun PhoneControllerScreen(
                     border = BorderStroke(1.dp, CrimsonBright),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = errorMsg,
+                    AdaptiveText(
+                        text = errorMsg.asString(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFFFFB4AB),
+                        maxLines = 2,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     )
                 }
@@ -189,7 +188,7 @@ fun PhoneControllerScreen(
                 state.phase == MatchPhase.GAME_OVER && state.winner != null -> {
                     PhoneResultContent(
                         state = state,
-                        onRestart = viewModel::requestRestart,
+                        onRestart = { viewModel.requestRestart() },
                         onExit = viewModel::requestExitAndDisconnect,
                         modifier = Modifier.weight(1f)
                     )
@@ -227,19 +226,23 @@ private fun PhoneTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column {
-            Text(
+        Column(modifier = Modifier.weight(1f)) {
+            AdaptiveText(
                 text = stringResource(R.string.phone_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = TextPrimary
             )
             val statusLabel = when (val conn = state.connectionState) {
-                is CosNinjaClient.ConnectionState.Connected -> "已連線：${state.hostName} (${conn.host})"
-                is CosNinjaClient.ConnectionState.Connecting -> "連線中 ${conn.host}:${conn.port}…"
-                is CosNinjaClient.ConnectionState.Error -> stringResource(R.string.phone_connection_error)
-                CosNinjaClient.ConnectionState.Disconnected -> "尚未連線至電視主機"
+                is CosNinjaClient.ConnectionState.Connected ->
+                    stringResource(R.string.phone_status_connected_fmt, state.hostName, conn.host)
+                is CosNinjaClient.ConnectionState.Connecting ->
+                    stringResource(R.string.phone_status_connecting_fmt, conn.host, conn.port)
+                is CosNinjaClient.ConnectionState.Error ->
+                    stringResource(R.string.phone_connection_error)
+                CosNinjaClient.ConnectionState.Disconnected ->
+                    stringResource(R.string.phone_status_disconnected)
             }
-            Text(
+            AdaptiveText(
                 text = statusLabel,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (state.connectionState is CosNinjaClient.ConnectionState.Connected) {
@@ -296,7 +299,6 @@ private fun HostDiscoveryContent(
             .verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // NSD Auto-Discovery Section
         Card(
             colors = CardDefaults.cardColors(containerColor = DojoSurface),
             border = BorderStroke(1.dp, DojoBorder),
@@ -310,9 +312,10 @@ private fun HostDiscoveryContent(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -322,25 +325,20 @@ private fun HostDiscoveryContent(
                             tint = JadeReady,
                             modifier = Modifier.size(22.dp)
                         )
-                        Text(
+                        AdaptiveText(
                             text = stringResource(R.string.phone_discovered_hosts),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
                         )
                     }
 
-                    OutlinedButton(
+                    AutoOutlinedButton(
+                        text = stringResource(R.string.phone_action_rescan),
                         onClick = onRescan,
+                        icon = Icons.Default.Refresh,
+                        height = 48.dp,
                         modifier = Modifier.testTag("phone_rescan_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.phone_action_rescan))
-                    }
+                    )
                 }
 
                 if (state.discoveredHosts.isEmpty()) {
@@ -360,14 +358,15 @@ private fun HostDiscoveryContent(
                                 color = JadeReady
                             )
                         }
-                        Text(
+                        AdaptiveText(
                             text = if (state.isDiscovering) {
                                 stringResource(R.string.phone_nsd_scanning)
                             } else {
                                 stringResource(R.string.phone_nsd_empty)
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
+                            color = TextSecondary,
+                            maxLines = 2
                         )
                     }
                 } else {
@@ -389,6 +388,7 @@ private fun HostDiscoveryContent(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
+                                        modifier = Modifier.weight(1f),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
@@ -397,21 +397,21 @@ private fun HostDiscoveryContent(
                                             contentDescription = null,
                                             tint = GoldAccent
                                         )
-                                        Column {
-                                            Text(
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            AdaptiveText(
                                                 text = host.serviceName,
                                                 style = MaterialTheme.typography.titleMedium,
                                                 color = TextPrimary
                                             )
-                                            Text(
+                                            AdaptiveText(
                                                 text = "${host.hostAddress}:${host.port}",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = JadeReady
                                             )
                                         }
                                     }
-                                    Text(
-                                        text = "連線",
+                                    AdaptiveText(
+                                        text = stringResource(R.string.phone_action_connect_short),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = GoldAccent
                                     )
@@ -423,7 +423,6 @@ private fun HostDiscoveryContent(
             }
         }
 
-        // Manual IP Fallback Section
         Card(
             colors = CardDefaults.cardColors(containerColor = DojoSurface),
             border = BorderStroke(1.dp, DojoBorder),
@@ -444,7 +443,7 @@ private fun HostDiscoveryContent(
                         tint = GoldAccent,
                         modifier = Modifier.size(20.dp)
                     )
-                    Text(
+                    AdaptiveText(
                         text = stringResource(R.string.phone_manual_connect_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
@@ -490,29 +489,18 @@ private fun HostDiscoveryContent(
                     )
                 }
 
-                Button(
+                AutoButton(
+                    text = if (isConnecting) {
+                        stringResource(R.string.phone_action_connecting)
+                    } else {
+                        stringResource(R.string.phone_action_connect)
+                    },
                     onClick = onManualConnect,
                     enabled = !isConnecting,
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
                         .testTag("manual_connect_button")
-                ) {
-                    if (isConnecting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-                    Text(
-                        text = stringResource(R.string.phone_action_connect),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
+                )
             }
         }
     }
@@ -530,23 +518,29 @@ private fun SlotSelectionLobbyContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = stringResource(R.string.phone_choose_slot_title),
+        AdaptiveText(
+            text = if (state.gameMode.isSoloCountdown) {
+                stringResource(R.string.solo_challenge_full_fmt, state.startingScore)
+            } else {
+                stringResource(R.string.phone_choose_slot_title)
+            },
             style = MaterialTheme.typography.headlineMedium,
-            color = TextPrimary
+            color = if (state.gameMode.isSoloCountdown) GoldSoft else TextPrimary
         )
 
-        Text(
-            text = stringResource(R.string.rules_summary),
+        AdaptiveText(
+            text = if (state.gameMode.isSoloCountdown) {
+                stringResource(R.string.solo_rules_summary)
+            } else {
+                stringResource(R.string.rules_summary)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
+            maxLines = 2,
             textAlign = TextAlign.Center
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        if (state.gameMode.isSoloCountdown) {
             SlotJoinCard(
                 slot = PlayerSlot.P1,
                 label = stringResource(R.string.player_p1_label),
@@ -555,21 +549,38 @@ private fun SlotSelectionLobbyContent(
                 occupantName = state.p1Name,
                 onClick = { onJoinSlot(PlayerSlot.P1) },
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .testTag("join_p1_button")
             )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SlotJoinCard(
+                    slot = PlayerSlot.P1,
+                    label = stringResource(R.string.player_p1_label),
+                    isSelected = state.selectedSlot == PlayerSlot.P1,
+                    isTakenByOther = state.p1Joined && state.selectedSlot != PlayerSlot.P1,
+                    occupantName = state.p1Name,
+                    onClick = { onJoinSlot(PlayerSlot.P1) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("join_p1_button")
+                )
 
-            SlotJoinCard(
-                slot = PlayerSlot.P2,
-                label = stringResource(R.string.player_p2_label),
-                isSelected = state.selectedSlot == PlayerSlot.P2,
-                isTakenByOther = state.p2Joined && state.selectedSlot != PlayerSlot.P2,
-                occupantName = state.p2Name,
-                onClick = { onJoinSlot(PlayerSlot.P2) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("join_p2_button")
-            )
+                SlotJoinCard(
+                    slot = PlayerSlot.P2,
+                    label = stringResource(R.string.player_p2_label),
+                    isSelected = state.selectedSlot == PlayerSlot.P2,
+                    isTakenByOther = state.p2Joined && state.selectedSlot != PlayerSlot.P2,
+                    occupantName = state.p2Name,
+                    onClick = { onJoinSlot(PlayerSlot.P2) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("join_p2_button")
+                )
+            }
         }
 
         if (state.selectedSlot != null) {
@@ -589,10 +600,11 @@ private fun SlotSelectionLobbyContent(
                         strokeWidth = 2.5.dp,
                         color = JadeReady
                     )
-                    Text(
+                    AdaptiveText(
                         text = stringResource(R.string.phone_waiting_host_start),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        maxLines = 2
                     )
                 }
             }
@@ -600,15 +612,13 @@ private fun SlotSelectionLobbyContent(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        OutlinedButton(
+        AutoOutlinedButton(
+            text = stringResource(R.string.phone_action_disconnect),
             onClick = onDisconnect,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
                 .testTag("lobby_disconnect_button")
-        ) {
-            Text(text = stringResource(R.string.phone_action_disconnect))
-        }
+        )
     }
 }
 
@@ -631,7 +641,7 @@ private fun SlotJoinCard(
 
     Surface(
         modifier = modifier
-            .heightIn(min = 160.dp)
+            .heightIn(min = 156.dp)
             .clickable(enabled = !isTakenByOther, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = if (isSelected) DojoSurfaceHigh else DojoSurface,
@@ -642,15 +652,15 @@ private fun SlotJoinCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ShurikenIcon(player = slot, size = 48.dp)
-            Text(
+            ShurikenIcon(player = slot, size = 46.dp)
+            AdaptiveText(
                 text = label,
                 style = MaterialTheme.typography.titleLarge,
                 color = accent
             )
-            Text(
+            AdaptiveText(
                 text = when {
-                    isSelected -> "已選擇 (${slot.code})"
+                    isSelected -> stringResource(R.string.phone_slot_selected_fmt, slot.code)
                     isTakenByOther -> "${stringResource(R.string.phone_slot_taken)} · $occupantName"
                     else -> stringResource(R.string.phone_slot_available)
                 },
@@ -675,6 +685,7 @@ private fun FlingLaunchPadContent(
     val slot = state.selectedSlot ?: PlayerSlot.P1
     val accent = if (slot == PlayerSlot.P1) P1Accent else P2Accent
     val haptic = LocalHapticFeedback.current
+    val isSolo = state.gameMode.isSoloCountdown
 
     var padSize by remember { mutableStateOf(IntSize(1, 1)) }
     var dragDeltaX by remember { mutableFloatStateOf(0f) }
@@ -697,66 +708,146 @@ private fun FlingLaunchPadContent(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Score & Shot Counter Header
+        // Score & Shot Counter Header (adapts cleanly between Versus 2P and Solo 301/501)
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = DojoSurface,
-            border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
+            border = BorderStroke(
+                1.5.dp,
+                if (state.lastBust) CrimsonBright else accent.copy(alpha = 0.6f)
+            ),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                if (isSolo) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ShurikenIcon(player = slot, size = 28.dp)
-                        Text(
-                            text = if (slot == PlayerSlot.P1) {
-                                stringResource(R.string.player_p1_label)
-                            } else {
-                                stringResource(R.string.player_p2_label)
-                            },
+                        Column(modifier = Modifier.weight(1f)) {
+                            AdaptiveText(
+                                text = stringResource(R.string.solo_remaining_header_fmt, state.startingScore),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextSecondary
+                            )
+                            AdaptiveText(
+                                text = "${state.remainingScore}",
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = if (state.lastBust) CrimsonBright else GoldAccent,
+                                minFontSize = 22.sp
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1.15f),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            AdaptiveText(
+                                text = stringResource(
+                                    R.string.solo_round_and_start_fmt,
+                                    state.roundNumber,
+                                    state.roundStartScore
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = TextPrimary
+                            )
+                            AdaptiveText(
+                                text = stringResource(
+                                    R.string.solo_darts_and_busts_fmt,
+                                    state.totalDartsThrown,
+                                    state.bustCount
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (state.bustCount > 0) CrimsonBright else TextSecondary
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DartCountPips(
+                            player = PlayerSlot.P1,
+                            shotsFired = state.dartInRound,
+                            totalDarts = state.dartsPerRound,
+                            pipSize = 20.dp
+                        )
+                        AdaptiveText(
+                            text = stringResource(
+                                R.string.solo_round_darts_fmt,
+                                state.dartInRound,
+                                state.dartsPerRound
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextPrimary
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ShurikenIcon(player = slot, size = 26.dp)
+                            AdaptiveText(
+                                text = if (slot == PlayerSlot.P1) {
+                                    stringResource(R.string.player_p1_label)
+                                } else {
+                                    stringResource(R.string.player_p2_label)
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = accent
+                            )
+                        }
+
+                        AdaptiveText(
+                            text = stringResource(
+                                R.string.phone_versus_score_fmt,
+                                state.myScore,
+                                state.opponentScore
+                            ),
                             style = MaterialTheme.typography.titleMedium,
-                            color = accent
+                            color = GoldSoft,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
-                    Text(
-                        text = "你 ${state.myScore} 分  vs  對手 ${state.opponentScore} 分",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = GoldSoft
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    DartCountPips(
-                        player = slot,
-                        shotsFired = state.myShotsFired,
-                        totalDarts = state.dartsPerPlayer,
-                        pipSize = 20.dp
-                    )
-                    Text(
-                        text = "已射 ${state.myShotsFired} / ${state.dartsPerPlayer} 鏢",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = TextPrimary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DartCountPips(
+                            player = slot,
+                            shotsFired = state.myShotsFired,
+                            totalDarts = state.dartsPerPlayer,
+                            pipSize = 20.dp
+                        )
+                        AdaptiveText(
+                            text = stringResource(
+                                R.string.tv_shots_progress_fmt,
+                                state.myShotsFired,
+                                state.dartsPerPlayer
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextPrimary
+                        )
+                    }
                 }
             }
         }
 
-        // Accelerometer Y Aim Telemetry Bar
+        // Accelerometer Y Telemetry Bar
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = DojoSurfaceHigh,
@@ -765,29 +856,25 @@ private fun FlingLaunchPadContent(
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Sensors,
-                        contentDescription = null,
-                        tint = if (state.sensorAvailable) JadeReady else GoldAccent,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = if (state.sensorAvailable) {
-                            stringResource(R.string.phone_sensor_active)
-                        } else {
-                            stringResource(R.string.phone_sensor_unavailable)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary
-                    )
-                }
-                Text(
+                Icon(
+                    imageVector = Icons.Default.Sensors,
+                    contentDescription = null,
+                    tint = if (state.sensorAvailable) JadeReady else GoldAccent,
+                    modifier = Modifier.size(18.dp)
+                )
+                AdaptiveText(
+                    text = if (state.sensorAvailable) {
+                        stringResource(R.string.phone_sensor_active)
+                    } else {
+                        stringResource(R.string.phone_sensor_unavailable)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextSecondary,
+                    modifier = Modifier.weight(1f)
+                )
+                AdaptiveText(
                     text = "Y=${"%.2f".format(state.normalizedAimY)}",
                     style = MaterialTheme.typography.labelLarge,
                     color = GoldAccent
@@ -861,14 +948,12 @@ private fun FlingLaunchPadContent(
                 .testTag("phone_fling_pad"),
             contentAlignment = Alignment.Center
         ) {
-            // Live aim preview reticle + accelerometer pitch indicator + draggable shuriken
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
                 val aimX = (0.5f + (dragDeltaX / (w.coerceAtLeast(1f) * 0.85f))).coerceIn(0.05f, 0.95f)
                 val aimY = state.normalizedAimY.coerceIn(0.05f, 0.95f)
 
-                // Subtle vertical aim gauge on right edge
                 val gaugeX = w - 26f
                 drawLine(
                     color = DojoBorder,
@@ -883,7 +968,6 @@ private fun FlingLaunchPadContent(
                     center = Offset(gaugeX, gaugeDotY)
                 )
 
-                // Mini target reticle showing predicted landing zone (x from swipe, y from accel Y)
                 val reticleCenter = Offset(w * aimX, h * (0.16f + aimY * 0.42f))
                 drawCircle(
                     color = accent.copy(alpha = 0.25f),
@@ -897,8 +981,7 @@ private fun FlingLaunchPadContent(
                     center = reticleCenter
                 )
 
-                // Shuriken ready on launch pad (follows finger drag or flies off top)
-                if (state.myShotsFired < state.dartsPerPlayer || flyOffsetAnim.value > 0f) {
+                if (state.canThrow || flyOffsetAnim.value > 0f) {
                     val baseCenter = Offset(w * 0.5f, h * 0.72f)
                     val launchCenter = if (flyOffsetAnim.value > 0f) {
                         Offset(
@@ -930,19 +1013,20 @@ private fun FlingLaunchPadContent(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 18.dp, start = 20.dp, end = 20.dp),
+                    .padding(top = 16.dp, start = 18.dp, end = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 state.lastFeedback?.let { msg ->
+                    val isBust = state.lastBust
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = GoldAccent.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f))
+                        color = if (isBust) CrimsonPrimary.copy(alpha = 0.28f) else GoldAccent.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, if (isBust) CrimsonBright else GoldAccent.copy(alpha = 0.6f))
                     ) {
-                        Text(
-                            text = msg,
+                        AdaptiveText(
+                            text = msg.asString(),
                             style = MaterialTheme.typography.labelLarge,
-                            color = GoldSoft,
+                            color = if (isBust) Color(0xFFFFB4AB) else GoldSoft,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                         )
                     }
@@ -960,14 +1044,14 @@ private fun FlingLaunchPadContent(
                             tint = CrimsonBright,
                             modifier = Modifier.size(18.dp)
                         )
-                        Text(
+                        AdaptiveText(
                             text = stringResource(R.string.phone_fling_instruction),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
                         )
                     }
                 } else {
-                    Text(
+                    AdaptiveText(
                         text = stringResource(R.string.phone_shots_done),
                         style = MaterialTheme.typography.titleMedium,
                         color = JadeReady,
@@ -976,14 +1060,15 @@ private fun FlingLaunchPadContent(
                 }
             }
 
-            Text(
+            AdaptiveText(
                 text = stringResource(R.string.phone_fling_subhint),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary,
+                maxLines = 2,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp, start = 20.dp, end = 20.dp)
+                    .padding(bottom = 14.dp, start = 20.dp, end = 20.dp)
             )
         }
     }
@@ -996,15 +1081,22 @@ private fun PhoneResultContent(
     onExit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isSolo = state.gameMode.isSoloCountdown
     val winner = state.winner ?: MatchWinner.DRAW
     val mySlot = state.selectedSlot
-    val title = when {
-        winner == MatchWinner.DRAW -> stringResource(R.string.phone_result_draw)
-        mySlot != null && winner.code == mySlot.code -> stringResource(R.string.phone_result_win)
-        else -> stringResource(R.string.phone_result_lose)
+
+    val title = if (isSolo) {
+        stringResource(R.string.solo_checkout_title)
+    } else {
+        when {
+            winner == MatchWinner.DRAW -> stringResource(R.string.phone_result_draw)
+            mySlot != null && winner.code == mySlot.code -> stringResource(R.string.phone_result_win)
+            else -> stringResource(R.string.phone_result_lose)
+        }
     }
 
     val accentColor = when {
+        isSolo -> GoldAccent
         winner == MatchWinner.DRAW -> GoldSoft
         mySlot != null && winner.code == mySlot.code -> GoldAccent
         else -> CrimsonBright
@@ -1041,100 +1133,119 @@ private fun PhoneResultContent(
                     )
                 }
 
-                Text(
+                AdaptiveText(
                     text = title,
                     style = MaterialTheme.typography.headlineLarge,
                     color = accentColor,
                     textAlign = TextAlign.Center
                 )
 
+                if (isSolo) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ResultStatTile(
+                            label = stringResource(R.string.solo_starting_short_label),
+                            value = "${state.startingScore}",
+                            accent = GoldSoft,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ResultStatTile(
+                            label = stringResource(R.string.solo_total_rounds_label),
+                            value = "${state.roundNumber}",
+                            accent = P1Accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ResultStatTile(
+                            label = stringResource(R.string.solo_total_darts_label),
+                            value = "${state.totalDartsThrown}",
+                            accent = JadeReady,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ResultStatTile(
+                            label = stringResource(R.string.solo_bust_count_label),
+                            value = "${state.bustCount}",
+                            accent = CrimsonBright,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ResultStatTile(
+                            label = stringResource(R.string.player_p1_label),
+                            value = stringResource(R.string.tv_score_value_fmt, state.p1Score),
+                            accent = P1Accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ResultStatTile(
+                            label = stringResource(R.string.player_p2_label),
+                            value = stringResource(R.string.tv_score_value_fmt, state.p2Score),
+                            accent = P2Accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = DojoSurfaceHigh,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = stringResource(R.string.player_p1_label),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = P1Accent
-                            )
-                            Text(
-                                text = "${state.p1Score} 分",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = TextPrimary
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = DojoSurfaceHigh,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = stringResource(R.string.player_p2_label),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = P2Accent
-                            )
-                            Text(
-                                text = "${state.p2Score} 分",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = TextPrimary
-                            )
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = onRestart,
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("phone_restart_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    AutoButton(
                         text = stringResource(R.string.phone_action_play_again),
-                        fontWeight = FontWeight.Bold
+                        onClick = onRestart,
+                        icon = Icons.Default.Refresh,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("phone_restart_button")
                     )
-                }
 
-                OutlinedButton(
-                    onClick = onExit,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("phone_exit_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                    AutoOutlinedButton(
+                        text = stringResource(R.string.phone_action_exit),
+                        onClick = onExit,
+                        icon = Icons.AutoMirrored.Filled.ExitToApp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("phone_exit_button")
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.phone_action_exit))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ResultStatTile(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = DojoSurfaceHigh,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            AdaptiveText(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+                minFontSize = 10.sp
+            )
+            AdaptiveText(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextPrimary,
+                minFontSize = 16.sp
+            )
         }
     }
 }
