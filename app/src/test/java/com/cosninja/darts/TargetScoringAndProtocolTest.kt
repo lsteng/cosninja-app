@@ -9,6 +9,11 @@ import com.cosninja.darts.protocol.GameMessage
 import com.cosninja.darts.protocol.GameMessageCodec
 import com.cosninja.darts.sensor.AimSensorTracker
 import com.cosninja.darts.ui.phone.PhoneControllerViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -145,25 +150,31 @@ class TargetScoringAndProtocolTest {
         val port = server.start(0)
         assertNotNull(port)
         try {
-            Socket("127.0.0.1", port!!).use { socket ->
-                socket.soTimeout = 3000
-                val out = socket.getOutputStream()
-                val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
-                val joinJson = GameMessageCodec.encode(
-                    GameMessage.PlayerJoined(slot = PlayerSlot.P1, playerName = "Tester")
-                )
-                out.write((joinJson + "\n").toByteArray(Charsets.UTF_8))
-                out.flush()
+            runBlocking {
+                val connectedDeferred = async(Dispatchers.IO) {
+                    withTimeout(5000) {
+                        server.events.first { it is CosNinjaHostServer.ServerEvent.ClientConnected }
+                    }
+                }
+                Socket("127.0.0.1", port!!).use { socket ->
+                    socket.soTimeout = 5000
+                    val out = socket.getOutputStream()
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
+                    val joinJson = GameMessageCodec.encode(
+                        GameMessage.PlayerJoined(slot = PlayerSlot.P1, playerName = "Tester")
+                    )
+                    out.write((joinJson + "\n").toByteArray(Charsets.UTF_8))
+                    out.flush()
 
-                // Give server a moment to register session then broadcast
-                Thread.sleep(120)
-                server.broadcast(GameMessage.Launched(hostName = "LoopbackHost"))
+                    connectedDeferred.await()
+                    server.broadcast(GameMessage.Launched(hostName = "LoopbackHost"))
 
-                val line = reader.readLine()
-                assertNotNull(line)
-                val decoded = GameMessageCodec.decode(line!!)
-                assertTrue(decoded is GameMessage.Launched)
-                assertEquals("LoopbackHost", (decoded as GameMessage.Launched).hostName)
+                    val line = reader.readLine()
+                    assertNotNull(line)
+                    val decoded = GameMessageCodec.decode(line!!)
+                    assertTrue(decoded is GameMessage.Launched)
+                    assertEquals("LoopbackHost", (decoded as GameMessage.Launched).hostName)
+                }
             }
         } finally {
             server.stop()

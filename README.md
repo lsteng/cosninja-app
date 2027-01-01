@@ -1,5 +1,7 @@
 # CosNinja 飛鏢達人
 
+[![Android CI](https://github.com/lsteng/cosninja-app/actions/workflows/android.yml/badge.svg)](https://github.com/lsteng/cosninja-app/actions/workflows/android.yml) ・ 作品入口：[https://lsteng.github.io/](https://lsteng.github.io/)
+
 以 Kotlin 與 Jetpack Compose 打造的單一 App 雙模式忍者飛鏢派對遊戲。啟動時依裝置類型自動推薦對應模式（Android TV 預設為電視主機、手機預設為控制器），並可隨時手動切換。
 
 ## 雙模式功能
