@@ -1,0 +1,79 @@
+package com.cosninja.darts.model
+
+enum class AppMode {
+    TV_HOST,
+    PHONE_CONTROLLER
+}
+
+enum class PlayerSlot(val code: String) {
+    P1("P1"),
+    P2("P2");
+
+    companion object {
+        fun fromCode(code: String?): PlayerSlot? = entries.firstOrNull {
+            it.code.equals(code, ignoreCase = true)
+        }
+    }
+}
+
+enum class MatchPhase(val code: String) {
+    LOBBY("lobby"),
+    PLAYING("playing"),
+    GAME_OVER("game_over");
+
+    companion object {
+        fun fromCode(code: String?): MatchPhase = entries.firstOrNull {
+            it.code.equals(code, ignoreCase = true)
+        } ?: LOBBY
+    }
+}
+
+enum class MatchWinner(val code: String) {
+    P1("P1"),
+    P2("P2"),
+    DRAW("DRAW");
+
+    companion object {
+        fun fromCode(code: String?): MatchWinner? = entries.firstOrNull {
+            it.code.equals(code, ignoreCase = true)
+        }
+    }
+}
+
+data class DartHit(
+    val id: Long,
+    val player: PlayerSlot,
+    val x: Float,
+    val y: Float,
+    val speed: Float,
+    val points: Int,
+    val shotIndex: Int,
+    val timestampMs: Long = System.currentTimeMillis()
+)
+
+data class PlayerState(
+    val slot: PlayerSlot,
+    val joined: Boolean = false,
+    val name: String = "",
+    val clientId: String? = null,
+    val score: Int = 0,
+    val shotsFired: Int = 0,
+    val lastPoints: Int? = null
+)
+
+data class DiscoveredHost(
+    val serviceName: String,
+    val hostAddress: String,
+    val port: Int
+) {
+    val key: String get() = "$hostAddress:$port"
+}
+
+object GameRules {
+    const val MAX_PLAYERS = 2
+    const val DARTS_PER_PLAYER = 6
+    const val DEFAULT_PORT = 8989
+    const val NSD_SERVICE_TYPE = "_cosninja._tcp."
+    const val NSD_SERVICE_TYPE_DISPLAY = "_cosninja._tcp"
+    const val NSD_SERVICE_NAME_PREFIX = "CosNinja"
+}

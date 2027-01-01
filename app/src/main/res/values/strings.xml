@@ -1,0 +1,66 @@
+<resources>
+    <string name="app_name">CosNinja 飛鏢達人</string>
+
+    <!-- Mode Selection -->
+    <string name="mode_selector_subtitle">雙端體感忍者飛鏢對決</string>
+    <string name="mode_auto_hint_tv">已偵測為 Android TV，預設為電視主機模式</string>
+    <string name="mode_auto_hint_phone">已偵測為手持裝置，預設為手機控制器模式</string>
+    <string name="mode_tv_host_title">電視主機模式</string>
+    <string name="mode_tv_host_desc">顯示忍者靶面、開啟 NSD 廣播與伺服器，支援最多 2 名玩家同步對戰</string>
+    <string name="mode_phone_controller_title">手機控制器模式</string>
+    <string name="mode_phone_controller_desc">自動搜尋主機或輸入 IP，向上甩鏢結合加速度計瞄準射擊</string>
+    <string name="mode_default_badge">預設推薦</string>
+    <string name="action_switch_mode">切換模式</string>
+
+    <!-- Players & Rules -->
+    <string name="player_p1_label">P1 黑鏢</string>
+    <string name="player_p2_label">P2 紅鏢</string>
+    <string name="rules_summary">2 人對戰・每人 6 鏢・幾何分環 10/8/5/2/1/0・總分高者勝</string>
+
+    <!-- TV Host Mode -->
+    <string name="tv_lobby_title">等待忍者入場</string>
+    <string name="tv_nsd_broadcasting">NSD 廣播中 (_cosninja._tcp)</string>
+    <string name="tv_server_ready">伺服器就緒</string>
+    <string name="tv_server_starting">正在啟動伺服器…</string>
+    <string name="tv_waiting_slot">等待連線加入…</string>
+    <string name="tv_player_ready">已就緒</string>
+    <string name="tv_action_start_match">開始對戰</string>
+    <string name="tv_action_start_waiting_hint">需 2 位玩家加入後開始對戰</string>
+    <string name="tv_action_restart">再玩一局</string>
+    <string name="tv_action_exit">結束對戰</string>
+    <string name="tv_action_mute">靜音切換</string>
+    <string name="tv_result_draw">平局！</string>
+    <string name="tv_result_p1_wins">P1 黑鏢獲勝！</string>
+    <string name="tv_result_p2_wins">P2 紅鏢獲勝！</string>
+    <string name="tv_keep_screen_on_badge">螢幕常亮</string>
+    <string name="tv_score_unit">分</string>
+    <string name="tv_miss_label">脫靶</string>
+    <string name="tv_bullseye_label">正中紅心！</string>
+
+    <!-- Phone Controller Mode -->
+    <string name="phone_title">忍者飛鏢控制器</string>
+    <string name="phone_nsd_scanning">正在搜尋區域網路主機 (_cosninja._tcp)…</string>
+    <string name="phone_nsd_empty">尚未發現主機，請確認與電視在同一個 Wi-Fi 網路，或手動輸入 IP</string>
+    <string name="phone_discovered_hosts">已發現的主機</string>
+    <string name="phone_manual_connect_title">手動輸入主機 IP（備援）</string>
+    <string name="phone_host_ip_label">主機 IP 位址</string>
+    <string name="phone_host_port_label">連接埠</string>
+    <string name="phone_action_connect">連線主機</string>
+    <string name="phone_action_rescan">重新搜尋</string>
+    <string name="phone_action_disconnect">中斷連線</string>
+    <string name="phone_choose_slot_title">選擇出戰席位</string>
+    <string name="phone_slot_taken">已被佔用</string>
+    <string name="phone_slot_available">點擊加入</string>
+    <string name="phone_waiting_host_start">已加入席位，等待電視主機開始對戰…</string>
+    <string name="phone_fling_instruction">向上快速滑動射出飛鏢</string>
+    <string name="phone_fling_subhint">左右位移控制左右落點・手機仰角 (加速度計 Y) 控制上下落點</string>
+    <string name="phone_shots_done">已完成 6 鏢，等待對手完成…</string>
+    <string name="phone_result_win">勝利！忍術制霸</string>
+    <string name="phone_result_lose">惜敗！再接再厲</string>
+    <string name="phone_result_draw">平局！勢均力敵</string>
+    <string name="phone_action_play_again">再玩一局</string>
+    <string name="phone_action_exit">結束</string>
+    <string name="phone_sensor_active">加速度計 Y 即時瞄準中</string>
+    <string name="phone_sensor_unavailable">無加速度計，改以觸控輔助上下瞄準</string>
+    <string name="phone_connection_error">連線失敗</string>
+</resources>

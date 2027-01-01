@@ -1,0 +1,6 @@
+{
+  "name": "CosNinja 飛鏢達人",
+  "description": "雙模式忍者飛鏢派對遊戲：支援 Android TV 主機靶面與手機體感體感控制器透過區域網路 NSD 自動連線對戰。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
