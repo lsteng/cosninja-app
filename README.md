@@ -78,26 +78,6 @@
 ### 完整文件（OKF Docs）
 - [`docs/overview.md`](docs/overview.md)｜[`docs/architecture.md`](docs/architecture.md)｜[`docs/data-sources.md`](docs/data-sources.md)｜[`docs/protocol.md`](docs/protocol.md)｜[`docs/privacy.md`](docs/privacy.md)｜[`docs/release.md`](docs/release.md)｜[`CODING_STYLE.md`](CODING_STYLE.md)｜[`PRIVACY.md`](PRIVACY.md)
 
-### Play 商店視覺素材清單（`store-assets/`）
-涵蓋手機、Android TV、Chromebook / 桌面與 Google Play Games on PC（繁體中文 `zh-TW` 與英文 `en-US`）；除 Google Play Games 電腦版 Logo（`600 × 400`）為透明背景 8-bit sRGBA PNG 外，其餘均為不透明 8-bit sRGB PNG：
-
-| 檔名 | 尺寸（px） | 語系 | 用途 |
-| --- | --- | --- | --- |
-| `store-assets/icon-512.png` | `512 × 512` | 共用 | 滿版高解析應用程式圖示（主體佔比約 94.1%） |
-| `store-assets/feature-1024x500.png` | `1024 × 500` | `zh-TW` | Play 商店置頂宣傳圖 |
-| `store-assets/feature-en-1024x500.png` | `1024 × 500` | `en-US` | Play Store Feature Graphic |
-| `store-assets/phone-01.png` ～ `phone-06.png`（共 6 張） | `1080 × 1920` | `zh-TW` | 手機直向截圖：01 模式選擇、02 301/501 本機賽場、03 電腦對手難度、04 手機控制器、05 計分結算、06 中英切換 |
-| `store-assets/phone-en-01.png` ～ `phone-en-06.png`（6 images） | `1080 × 1920` | `en-US` | Phone Portrait Screenshots: 01 Mode Selection, 02 301/501 Local Arena, 03 AI Difficulty, 04 Phone Controller, 05 Score Settlement, 06 Language Switch |
-| `store-assets/tv-01.png` ～ `tv-06.png`（共 6 張） | `1920 × 1080` | `zh-TW` | Android TV 主機截圖：01 等待連線、02 電腦對手、03 靶面對戰、04 301/501、05 結算、06 模式選擇 |
-| `store-assets/tv-en-01.png` ～ `tv-en-06.png`（6 images） | `1920 × 1080` | `en-US` | Android TV Host Screenshots: 01 Waiting Lobby, 02 AI Opponent, 03 Target Battle, 04 301/501, 05 Settlement, 06 Mode Selection |
-| `store-assets/tv-banner-1280x720.png` | `1280 × 720` | `zh-TW` | Android TV 橫幅 Banner |
-| `store-assets/tv-banner-en-1280x720.png` | `1280 × 720` | `en-US` | Android TV Banner |
-| `store-assets/desktop-01.png`, `desktop-02.png` | `1920 × 1080` | `zh-TW` | Chromebook / 桌面 / Play Games on PC 橫向截圖 |
-| `store-assets/desktop-en-01.png`, `desktop-en-02.png` | `1920 × 1080` | `en-US` | Desktop / Chromebook / Play Games on PC Screenshots |
-| `store-assets/pc-logo-600x400.png` | `600 × 400` | `zh-TW` | Google Play Games 電腦版透明背景 Logo（含「CosNinja 飛鏢達人」） |
-| `store-assets/pc-logo-en-600x400.png` | `600 × 400` | `en-US` | Google Play Games on PC Transparent Logo (`CosNinja Darts Master`) |
-| `store-assets/pc-feature-1920x1080.png` | `1920 × 1080` | `zh-TW` | Google Play Games on PC 宣傳圖 |
-| `store-assets/pc-feature-en-1920x1080.png` | `1920 × 1080` | `en-US` | Google Play Games on PC Feature Graphic |
 
 ---
 
@@ -157,9 +137,6 @@ A single Android app built with Kotlin and Jetpack Compose offering multi-mode m
 ### Privacy & Telemetry Disclosure
 - CosNinja integrates **Firebase Analytics** and **Firebase Crashlytics** (Google LLC) strictly for **analytics and crash diagnostics** (no ads, no custom Analytics events or user properties, and no custom Crashlytics logs/keys).
 - Data collected and transmitted to Google includes **Device ID (raw Android ID / SSAID set as `userId`)**, **crash logs**, **diagnostics**, **app interactions**, **approximate location**, and **Advertising ID (`AD_ID` permission)**. LAN gameplay traffic and accelerometer readings stay strictly local. See [`PRIVACY.md`](PRIVACY.md) and [`docs/privacy.md`](docs/privacy.md) for full details.
-
-### Play Store Assets Inventory (`store-assets/`)
-Covers Phone, Android TV, Desktop/Chromebook, and Google Play Games on PC across both `zh-TW` and `en-US`: Google Play Games on PC logos (`600 × 400`) are transparent 8-bit sRGBA PNGs, and all other assets are opaque 8-bit sRGB PNGs (see table above for exact filenames and dimensions).
 
 ### Documentation Index (OKF Docs)
 - [`docs/overview.md`](docs/overview.md) · [`docs/architecture.md`](docs/architecture.md) · [`docs/data-sources.md`](docs/data-sources.md) · [`docs/protocol.md`](docs/protocol.md) · [`docs/privacy.md`](docs/privacy.md) · [`docs/release.md`](docs/release.md) · [`CODING_STYLE.md`](CODING_STYLE.md) · [`PRIVACY.md`](PRIVACY.md)
