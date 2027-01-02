@@ -86,10 +86,10 @@
 | `store-assets/icon-512.png` | `512 × 512` | 共用 | 滿版高解析應用程式圖示（主體佔比約 94.1%） |
 | `store-assets/feature-1024x500.png` | `1024 × 500` | `zh-TW` | Play 商店置頂宣傳圖 |
 | `store-assets/feature-en-1024x500.png` | `1024 × 500` | `en-US` | Play Store Feature Graphic |
-| `store-assets/phone-01.png`, `phone-02.png` | `1080 × 1920` | `zh-TW` | 手機直向截圖（模式選擇與 301/501 + AI 控制器） |
-| `store-assets/phone-en-01.png`, `phone-en-02.png` | `1080 × 1920` | `en-US` | Phone Portrait Screenshots |
-| `store-assets/tv-01.png`, `tv-02.png` | `1920 × 1080` | `zh-TW` | Android TV 主機截圖（大廳與 301 vs 電腦對戰） |
-| `store-assets/tv-en-01.png`, `tv-en-02.png` | `1920 × 1080` | `en-US` | Android TV Host Screenshots |
+| `store-assets/phone-01.png` ～ `phone-06.png`（共 6 張） | `1080 × 1920` | `zh-TW` | 手機直向截圖：01 模式選擇、02 301/501 本機賽場、03 電腦對手難度、04 手機控制器、05 計分結算、06 中英切換 |
+| `store-assets/phone-en-01.png` ～ `phone-en-06.png`（6 images） | `1080 × 1920` | `en-US` | Phone Portrait Screenshots: 01 Mode Selection, 02 301/501 Local Arena, 03 AI Difficulty, 04 Phone Controller, 05 Score Settlement, 06 Language Switch |
+| `store-assets/tv-01.png` ～ `tv-06.png`（共 6 張） | `1920 × 1080` | `zh-TW` | Android TV 主機截圖：01 等待連線、02 電腦對手、03 靶面對戰、04 301/501、05 結算、06 模式選擇 |
+| `store-assets/tv-en-01.png` ～ `tv-en-06.png`（6 images） | `1920 × 1080` | `en-US` | Android TV Host Screenshots: 01 Waiting Lobby, 02 AI Opponent, 03 Target Battle, 04 301/501, 05 Settlement, 06 Mode Selection |
 | `store-assets/tv-banner-1280x720.png` | `1280 × 720` | `zh-TW` | Android TV 橫幅 Banner |
 | `store-assets/tv-banner-en-1280x720.png` | `1280 × 720` | `en-US` | Android TV Banner |
 | `store-assets/desktop-01.png`, `desktop-02.png` | `1920 × 1080` | `zh-TW` | Chromebook / 桌面 / Play Games on PC 橫向截圖 |
